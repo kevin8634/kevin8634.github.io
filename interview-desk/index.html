@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta name="robots" content="noindex,nofollow">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>调研访谈台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="ui-hero.css" />
+    <style>
+      .x-bar {
+        position: sticky; top: 0; z-index: 30;
+        margin-inline: calc(-1 * var(--gutter));
+        padding: 8px var(--gutter) 10px;
+        display: grid; gap: 8px;
+        background: var(--mat-agent);
+        -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur);
+        border-bottom: 1px solid var(--stroke-secondary);
+      }
+      .x-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+      .x-row--wrap { flex-wrap: wrap; }
+      .x-grow { flex: 1; min-width: 0; }
+      .x-select, .x-input, .x-ta {
+        width: 100%; min-height: var(--tap);
+        padding: 10px 12px;
+        border: 1px solid var(--stroke-primary); border-radius: var(--r-s);
+        background: var(--fill-primary-on); color: var(--text-primary);
+        font: var(--weight-regular) var(--size-prose)/var(--lh) var(--sans);
+      }
+      .x-select { font-weight: var(--weight-medium); padding-block: 0; }
+      .x-ta { min-height: 96px; resize: vertical; display: block; }
+      .x-ta[readonly] { min-height: 260px; font: var(--type-small); }
+      .x-timer {
+        font: var(--weight-medium) 40px/1 var(--sans);
+        font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+        display: flex; align-items: center; gap: 10px;
+      }
+      .x-timer::before { content: ""; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-tertiary); flex: none; }
+      .x-timer.is-running::before { background: var(--fill-system-orange); box-shadow: none; }
+      .x-big {
+        min-height: 52px; min-width: 96px; padding: 0 20px;
+        border: 0; border-radius: var(--r-pill);
+        background: var(--fill-primary); color: var(--text-primary-on);
+        font: var(--type-body-strong); cursor: pointer;
+        transition: transform var(--dur-quick) var(--ease-out);
+      }
+      .x-big:active, .x-btn:active, .x-fab:active { transform: scale(0.97); }
+      .x-big.is-running { background: var(--fill-tertiary); color: var(--text-primary); }
+      .x-btn {
+        min-height: var(--tap); padding: 0 14px;
+        border: 1px solid var(--stroke-primary); border-radius: var(--r-s);
+        background: var(--fill-primary-on); color: var(--text-primary);
+        font: var(--type-label); cursor: pointer; white-space: nowrap;
+        transition: transform var(--dur-quick) var(--ease-out);
+      }
+      .x-btn[aria-pressed="true"] { background: var(--fill-primary); color: var(--text-primary-on); border-color: var(--fill-primary); }
+      .x-btn.is-armed { border-color: var(--fill-system-red); color: var(--fill-system-red); }
+      .x-hint { font: var(--type-caption); color: var(--text-secondary); }
+      .x-warn { display: flex; gap: 6px; align-items: center; font: var(--type-tag); color: var(--text-primary); }
+      .x-warn::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--fill-system-red); flex: none; }
+
+      .x-card { border-radius: var(--r-m); background: var(--fill-tertiary); }
+      .x-card > summary {
+        min-height: var(--tap); padding: 10px 14px; cursor: pointer;
+        display: flex; align-items: center; gap: 8px; list-style: none;
+        font: var(--type-label);
+      }
+      .x-card > summary::-webkit-details-marker { display: none; }
+      .x-card > summary::after { content: "展开"; margin-left: auto; font: var(--type-caption); color: var(--text-secondary); }
+      .x-card[open] > summary::after { content: "收起"; }
+      .x-card__body { padding: 0 14px 14px; display: grid; gap: 10px; }
+      .x-dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font: var(--type-small); }
+      .x-dl dt { color: var(--text-secondary); }
+      .x-dl dd { margin: 0; }
+      .x-field { display: grid; gap: 6px; }
+      .x-label { font: var(--type-caption); color: var(--text-secondary); }
+
+      .x-mod { display: grid; gap: 8px; }
+      .x-mod__head {
+        width: 100%; min-height: var(--tap); padding: 12px 0 4px;
+        border: 0; background: transparent; color: var(--text-primary);
+        text-align: left; cursor: pointer; display: grid; gap: 4px;
+      }
+      .x-mod__name { font: var(--type-heading); display: flex; gap: 8px; align-items: baseline; }
+      .x-mod__count { margin-left: auto; font: var(--type-tag); color: var(--text-secondary); white-space: nowrap; }
+      .x-mod__goal { font: var(--type-small); color: var(--text-secondary); }
+      .x-mod.is-collapsed .x-mod__list { display: none; }
+      .x-mod__list { display: grid; gap: 8px; }
+
+      .x-q {
+        border: 1px solid var(--stroke-primary); border-left: 4px solid var(--stroke-primary);
+        border-radius: var(--r-m); background: var(--fill-primary-on);
+        scroll-margin-top: 200px;
+      }
+      .x-q.is-must { border-left-color: var(--fill-system-red); }
+      .x-q.is-asked { border-left-color: var(--fill-system-green); background: color-mix(in srgb, var(--fill-system-green) 9%, var(--fill-tertiary)); }
+      .x-q.is-skip { border-left-color: var(--stroke-primary); border-left-style: dashed; background: var(--fill-tertiary); }
+      .x-q.is-asked .x-q__q, .x-q.is-skip .x-q__q { color: var(--text-secondary); }
+      .x-q.is-open { box-shadow: var(--hark-shadow); }
+      .x-q__head {
+        width: 100%; padding: 12px 14px; border: 0; background: transparent; color: var(--text-primary);
+        text-align: left; cursor: pointer; display: grid; gap: 6px; font: var(--type-body);
+      }
+      .x-q__meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: var(--type-tag); }
+      .x-q__q { font: var(--weight-medium) var(--size-heading)/1.35 var(--sans); }
+      .x-q__f { font: var(--type-small); color: var(--text-secondary); }
+      .x-q__e { font: var(--type-caption); color: var(--text-secondary); }
+      .x-badge { padding: 2px 8px; border-radius: var(--r-pill); font: var(--type-tag); border: 1px solid var(--stroke-primary); color: var(--text-secondary); }
+      .x-badge--must { background: var(--fill-primary); color: var(--text-primary-on); border-color: var(--fill-primary); }
+      .x-ok { display: inline-flex; align-items: center; gap: 4px; color: var(--text-primary); }
+      .x-ok::before { content: "✓"; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--fill-system-green); color: var(--hero-text); font-size: var(--size-caption); }
+      .x-q__body { padding: 0 14px 14px; display: grid; gap: 14px; }
+      .x-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .x-tag {
+        min-height: var(--tap); padding: 0 12px; border-radius: var(--r-pill);
+        border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary);
+        font: var(--type-label); cursor: pointer;
+      }
+      .x-tag[aria-pressed="true"] { background: var(--fill-primary); color: var(--text-primary-on); border-color: var(--fill-primary); }
+      .x-stamp {
+        min-height: var(--tap); padding: 0 12px; border-radius: var(--r-pill); border: 0;
+        background: var(--fill-tertiary); color: var(--text-primary); font: var(--type-label);
+        font-variant-numeric: tabular-nums; cursor: pointer;
+      }
+      .x-stamp.is-armed { background: var(--fill-system-red); color: var(--hero-text); }
+      .x-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: var(--r-s); background: var(--fill-tertiary); }
+      .x-seg button {
+        min-height: var(--tap); border: 0; border-radius: 10px; background: transparent;
+        color: var(--text-secondary); font: var(--type-label); cursor: pointer;
+      }
+      .x-seg button[aria-pressed="true"] { background: var(--fill-primary-on); color: var(--text-primary); box-shadow: var(--hark-shadow); }
+      .x-empty { font: var(--type-small); color: var(--text-secondary); padding: 12px 0; }
+
+      .x-fab {
+        position: fixed; z-index: 35;
+        right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 80px);
+        width: 72px; height: 72px; border-radius: 50%; border: 0;
+        background: var(--fill-primary); color: var(--text-primary-on);
+        box-shadow: var(--hark-shadow); cursor: pointer;
+        display: grid; place-content: center; gap: 2px; text-align: center;
+        font: var(--type-body-strong);
+        transition: transform var(--dur-quick) var(--ease-out);
+      }
+      .x-fab small { font: var(--type-caption); color: var(--text-secondary-on); }
+      .x-quick {
+        position: fixed; z-index: 34; left: 0; right: 0; bottom: 0;
+        padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 8px);
+        display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+        background: var(--mat-agent);
+        -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur);
+        border-top: 1px solid var(--stroke-secondary);
+      }
+      .x-quick .x-btn { min-height: 52px; font: var(--type-body-strong); }
+      body.x-typing .x-fab, body.x-typing .x-quick { display: none; }
+      .x-spacer { height: 150px; }
+
+      .x-sheet {
+        position: fixed; inset: 0; z-index: 50;
+        display: flex; align-items: flex-end; justify-content: center;
+        background: color-mix(in srgb, var(--fill-primary) 35%, transparent);
+      }
+      .x-sheet[hidden] { display: none; }
+      .x-sheet__panel {
+        width: 100%; max-width: 640px; max-height: 88vh; overflow: auto;
+        padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+        border-radius: var(--r-l) var(--r-l) 0 0;
+        background: var(--fill-primary-on); display: grid; gap: 12px;
+      }
+      .x-sheet__panel h2 { font: var(--type-heading); }
+      .x-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .x-find { display: grid; grid-template-columns: 1fr; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--stroke-secondary); }
+      .x-sum { display: grid; gap: 16px; }
+      .x-sum h2 { font: var(--type-heading); }
+      .x-sum h3 { font: var(--type-label); }
+      .x-toast {
+        position: fixed; z-index: 60; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 168px);
+        transform: translateX(-50%) translateY(8px); opacity: 0; pointer-events: none;
+        max-width: calc(100% - 32px); padding: 10px 16px; border-radius: var(--r-pill);
+        background: var(--fill-primary); color: var(--text-primary-on); font: var(--type-label);
+        box-shadow: var(--hark-shadow);
+        transition: opacity var(--dur-quick) ease, transform var(--dur-quick) var(--ease-out);
+      }
+      .x-toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+      [hidden] { display: none !important; }
+    </style>
+  <style>html,body{overscroll-behavior:none}</style>
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+  <body>
+    <div class="page" id="top">
+      <header class="x-bar" aria-label="计时与场次">
+        <div class="x-row">
+          <label class="x-grow"><span hidden>场次</span><select class="x-select" id="session" aria-label="选择场次"></select></label>
+          <button type="button" class="x-btn" id="viewBtn">本场小结 / 导出</button>
+        </div>
+        <div class="x-row">
+          <div class="x-timer x-grow" id="timer" role="timer" aria-live="off">00:00:00</div>
+          <button type="button" class="x-big" id="startBtn">开始</button>
+        </div>
+        <p class="x-hint" id="hint">先在语音备忘录点录音，再同时点开始，时间点就能对上录音</p>
+        <div class="x-row x-row--wrap">
+          <span class="chip" id="progress">必问 已问 0 / 共 0</span>
+          <p class="x-warn" id="saveState">自动保存在本机</p>
+        </div>
+      </header>
+
+      <main class="main">
+        <div id="listView" class="x-sum">
+          <details class="x-card" id="sessCard" open>
+            <summary id="sessSum">场次信息</summary>
+            <div class="x-card__body">
+              <dl class="x-dl" id="sessInfo"></dl>
+              <label class="x-field"
+                ><span class="x-label">受访岗位</span
+                ><input class="x-input" id="role" placeholder="只写岗位，不写人名" autocomplete="off"
+              /></label>
+              <div class="x-row"><button type="button" class="x-btn" id="resetBtn">计时归零</button></div>
+            </div>
+          </details>
+          <input class="x-input" id="search" type="search" placeholder="搜索题目或题号，如 M2-3" aria-label="搜索题目" autocomplete="off" />
+          <div id="list" class="x-sum"></div>
+          <p class="x-empty" id="noHit" hidden>没有匹配的题目。</p>
+        </div>
+
+        <div id="sumView" class="x-sum" hidden>
+          <div class="x-row">
+            <h2 class="x-grow" id="sumTitle">本场小结</h2>
+            <button type="button" class="x-btn" id="backBtn">返回题单</button>
+          </div>
+          <section class="stats" id="sumStats"></section>
+          <div class="x-field"><h3>未问的必问</h3><div class="x-chips" id="sumUnasked"></div></div>
+          <div class="x-field"><h3>需追问</h3><ul class="x-list" id="sumFollow"></ul></div>
+          <div class="x-field">
+            <h3>本场记录</h3>
+            <p class="x-hint">点「分享」可直接发微信或存到「文件」。</p>
+            <textarea class="x-ta" id="recordTa" readonly aria-label="本场记录全文"></textarea>
+            <div class="links">
+              <button type="button" class="x-btn" data-copy="recordTa">全选并尝试拷贝</button>
+              <button type="button" class="btn" data-share="recordTa">分享本场（微信 / 文件）</button>
+            </div>
+            
+          </div>
+          <div class="x-field">
+            <h3>全部场次导出</h3>
+            <p class="x-hint" id="allNote"></p>
+            <textarea class="x-ta" id="allTa" readonly aria-label="全部场次记录全文"></textarea>
+            <div class="links">
+              <button type="button" class="x-btn" data-copy="allTa">全选并尝试拷贝</button>
+              <button type="button" class="btn" data-share="allTa">分享全部场次（微信 / 文件）</button><button type="button" class="x-btn" id="wipeBtn">清空全部记录</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer class="foot">
+        <p>访谈纪律：只谈岗位与流程，不评价个人；不记具体设施名称及参数；数字注明来源，推断标「推断」。</p>
+      </footer>
+      <div class="x-spacer" aria-hidden="true"></div>
+    </div>
+
+    <button type="button" class="x-fab" id="fab" aria-label="给当前题打点">打点<small id="fabTarget">—</small></button>
+    <nav class="x-quick" aria-label="快捷记录">
+      <button type="button" class="x-btn" id="extraBtn">+ 题外记录</button>
+      <button type="button" class="x-btn" id="findBtn">发现</button>
+    </nav>
+
+    <div class="x-sheet" id="extraSheet" hidden>
+      <div class="x-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="extraTitle">
+        <div class="x-row"><h2 class="x-grow" id="extraTitle">题外记录</h2><button type="button" class="x-btn" data-close>关闭</button></div>
+        <p class="x-hint">时间点 <b id="extraTime">00:00:00</b>（点开时已记下）</p>
+        <textarea class="x-ta" id="extraText" placeholder="题单之外说到的内容，原话加引号"></textarea>
+        <button type="button" class="x-big" id="extraSave">保存这条</button>
+        <h3 class="x-label">本场已记</h3>
+        <ul class="x-list" id="extraList"></ul>
+      </div>
+    </div>
+
+    <div class="x-sheet" id="findSheet" hidden>
+      <div class="x-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="findTitle">
+        <div class="x-row"><h2 class="x-grow" id="findTitle">当场发现</h2><button type="button" class="x-btn" data-close>完成</button></div>
+        <p class="x-hint">最多 5 条，收尾时当场复述用。</p>
+        <div class="x-list" id="findList"></div>
+      </div>
+    </div>
+
+    <div class="x-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="application/json" id="bank">{"project": "调研诊断（B线）", "version": "v1 2026-12-07", "sessions": [{"id": "D1-1", "time": "12-25（五）16:00–18:00", "who": "研发经理", "modules": ["M0", "M1", "M2", "M3", "M4", "M10"], "minutes": "120", "bring": "研发管理表、任务类型→skill 表、一个项目的任务清单", "note": "能讲清一款产品从需求到交付的全部节点"}, {"id": "D2-1", "time": "12-26（六）09:00–09:45", "who": "钉钉管理员（或研发经理）", "modules": ["M7", "M8"], "minutes": "45", "bring": "电脑登录钉钉后台、AI 表格、审批模板", "note": "现场屏幕走查，截图存证（去敏）"}, {"id": "D2-2", "time": "09:45–10:30", "who": "结构 / 图纸岗位", "modules": ["M5-结构", "M4", "M6"], "minutes": "45", "bring": "一个结构交付物样例", "note": ""}, {"id": "D2-3", "time": "10:30–11:15", "who": "电路板 / 硬件岗位", "modules": ["M5-电路", "M4", "M6"], "minutes": "45", "bring": "原理图/BOM 交付样例", "note": "重点：引脚、上下拉为何须境外模型"}, {"id": "D2-4", "time": "11:15–12:00", "who": "固件岗位", "modules": ["M5-固件", "M4", "M6"], "minutes": "45", "bring": "固件交付包样例、烧录交接记录", "note": "烧录归人工"}, {"id": "D2-5", "time": "13:30–14:15", "who": "应用开发岗位", "modules": ["M5-应用", "M4", "M6"], "minutes": "45", "bring": "Cursor/Trae 使用情况", "note": "代码类国内模型可胜任（Rhett 判断），核实边界"}, {"id": "D2-6", "time": "14:15–15:00", "who": "测试与采购岗位", "modules": ["M5-测试", "M5-采购", "M4"], "minutes": "45", "bring": "测试报告样例、采购单流转", "note": "采购/投板/实测归人工"}, {"id": "D2-7", "time": "15:00–15:45", "who": "市场营销 / 商务", "modules": ["M9", "M6"], "minutes": "45", "bring": "品宣素材、AI 工牌使用记录（去敏）", "note": "A 线营销落点 + AI 工牌机会"}, {"id": "D2-8", "time": "15:45–16:30", "who": "管理层（拍板人）", "modules": ["M1", "M6", "M11"], "minutes": "45", "bring": "—", "note": "当场复述 3 条发现；确认签署人、拍板人、汇报日期"}], "modules": [{"code": "M0", "name": "开场与边界", "target": "每场开头", "goal": "说明目的、录音许可、保密边界", "questions": [{"id": "M0-1", "q": "本次只看流程与工具，不评价个人；可以录音并转写吗？录音只用于整理本次调研。", "follow": "不同意录音则改为笔记，会后请对方核对要点", "priority": "必问", "minutes": 1, "evidence": "口头同意（录音开头）", "section": "—"}, {"id": "M0-2", "q": "提到业主、站点时用「示例站点」代称即可，具体设施和参数我们不记。可以吗？", "follow": "", "priority": "必问", "minutes": 1, "evidence": "—", "section": "—"}, {"id": "M0-3", "q": "请用一句话说你在研发流程里负责哪一段、上游是谁、下游是谁。", "follow": "", "priority": "必问", "minutes": 2, "evidence": "—", "section": "任务流全图"}]}, {"code": "M1", "name": "目标与期望", "target": "研发经理、管理层", "goal": "确认这次调研要解决的问题和成功标准", "questions": [{"id": "M1-1", "q": "这次调研做完，你希望最先解决哪一件事？", "follow": "如果只能选一件：任务流、看板、skill 标准、工具成本？", "priority": "必问", "minutes": 3, "evidence": "—", "section": "报告·一 目标"}, {"id": "M1-2", "q": "半年后怎样算「做成了」？能用什么数字说明？", "follow": "出一款产品的人数、周期、返工次数？", "priority": "必问", "minutes": 3, "evidence": "现有数字", "section": "报告·度量"}, {"id": "M1-3", "q": "奖金池（产品收益 20%–30%）打算怎么和任务流、看板挂钩？", "follow": "按节点、按人、按产品？", "priority": "选问", "minutes": 3, "evidence": "—", "section": "报告·看板"}, {"id": "M1-4", "q": "有哪些是不能动的：系统、流程、岗位、预算？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "报告·约束"}]}, {"code": "M2", "name": "研发任务流（WBS 与 AI 任务编排）", "target": "研发经理", "goal": "画出从商务需求到交付的真实节点图", "questions": [{"id": "M2-1", "q": "拿上周完成打样下单的那款产品，从需求进来到下单，按时间顺序讲一遍经过了哪些节点。", "follow": "每个节点谁做、用什么工具、产出什么、交给谁", "priority": "必问", "minutes": 10, "evidence": "项目任务清单截图", "section": "任务流全图"}, {"id": "M2-2", "q": "需求是怎么进来的？商务录音/纪要到需求说明，现在谁做、用什么做？", "follow": "豆包整理后谁审？审什么？", "priority": "必问", "minutes": 3, "evidence": "一份需求说明样例（去敏）", "section": "B1 需求节点"}, {"id": "M2-3", "q": "你本周按 AI 任务编排估人天，是怎么拆的？拆到多细？", "follow": "拆任务用多长时间？用 AI 前多长？", "priority": "必问", "minutes": 5, "evidence": "估算表截图", "section": "WBS 方法 / 基线"}, {"id": "M2-4", "q": "每个节点做完，现在怎么交给下一个人？谁说了算「可以交」？", "follow": "有没有审核记录？在钉钉哪里？", "priority": "必问", "minutes": 3, "evidence": "审批或表格记录", "section": "人审移交"}, {"id": "M2-5", "q": "哪些节点 AI 已经在做主力，哪些还是人在做？", "follow": "原因：效果、保密、习惯、工具？", "priority": "必问", "minutes": 3, "evidence": "—", "section": "AI 覆盖图"}, {"id": "M2-6", "q": "节点之间最常返工的是哪里？最近一次返工是什么原因？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "返工记录（有则）", "section": "卡点分析"}, {"id": "M2-7", "q": "并行几款产品时，资源冲突怎么排？谁来排？", "follow": "", "priority": "选问", "minutes": 3, "evidence": "—", "section": "看板需求"}, {"id": "M2-8", "q": "采购、投板、组装实测、烧录这几步现在怎么和 AI 产出衔接？", "follow": "交接物是什么（BOM、固件包、测试用例）", "priority": "选问", "minutes": 3, "evidence": "交接单样例", "section": "人工节点边界"}]}, {"code": "M3", "name": "整合看板与卡点", "target": "研发经理、管理层", "goal": "定义看板要看什么、数据从哪来", "questions": [{"id": "M3-1", "q": "你现在怎么知道「谁手上卡了几个任务」？多久看一次？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "现有视图截图", "section": "看板现状"}, {"id": "M3-2", "q": "看板上你最想一眼看到的 3 个信息是什么？", "follow": "每人卡几个、停留天数、卡点原因、离交付还差什么？", "priority": "必问", "minutes": 4, "evidence": "—", "section": "看板字段"}, {"id": "M3-3", "q": "「卡住」怎么定义？超过几天算？谁来标原因？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "卡点规则"}, {"id": "M3-4", "q": "看板给谁看：你、管理层、全员？每个人看到的应不应该一样？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "看板权限"}, {"id": "M3-5", "q": "任务状态现在在钉钉 AI 表格里是自动变还是手动改？", "follow": "能否由审批通过自动推到下一节点？", "priority": "必问", "minutes": 3, "evidence": "字段截图", "section": "看板数据源"}, {"id": "M3-6", "q": "如果看板要显示每个节点的人审结果，审核人愿意多点几下吗？", "follow": "最多能接受几步？", "priority": "选问", "minutes": 3, "evidence": "—", "section": "落地可行性"}]}, {"code": "M4", "name": "skill 体系与交接标准", "target": "研发经理 + 各岗位", "goal": "盘清 16 个 skill 的覆盖、质量和维护", "questions": [{"id": "M4-1", "q": "16 个 skill 分别覆盖哪些任务类型？哪些已在用、哪些在建？", "follow": "对照「任务类型→skill」表逐行过", "priority": "必问", "minutes": 6, "evidence": "skill 清单", "section": "skill 覆盖表"}, {"id": "M4-2", "q": "一个 skill 的产出，下一个模块能直接用吗？不能用时通常缺什么？", "follow": "格式、字段、版本、依据？", "priority": "必问", "minutes": 3, "evidence": "一份 skill 产出样例", "section": "交接标准缺口"}, {"id": "M4-3", "q": "skill 由谁写、谁改、谁审？改了怎么通知别人？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "维护机制"}, {"id": "M4-4", "q": "skill 放在哪里？用什么工具调用（Cursor、豆包、其他）？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "工具与 skill 关系"}, {"id": "M4-5", "q": "有没有哪件事大家各做各的、经验没沉淀下来？", "follow": "", "priority": "选问", "minutes": 3, "evidence": "—", "section": "待建 skill"}, {"id": "M4-6", "q": "你理想中的交接单要有哪几项？", "follow": "输入、输出、验收标准、审核人、依据文件？", "priority": "选问", "minutes": 3, "evidence": "—", "section": "交接标准模板"}]}, {"code": "M5", "name": "岗位模块（每个岗位同一套 6 问 + 岗位专问）", "target": "结构、电路板、固件、应用开发、测试、采购", "goal": "每岗位一张「输入→处理→产出→交接」卡", "questions": [{"id": "M5-通1", "q": "你最常做的 3 类任务是什么？每类平均多久？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "岗位卡"}, {"id": "M5-通2", "q": "这些任务的输入从哪来？缺什么时最耽误？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "岗位卡"}, {"id": "M5-通3", "q": "现在用哪些 AI 工具？各用在哪一步？效果打几分（1–5）？", "follow": "公司付费还是自费？", "priority": "必问", "minutes": 3, "evidence": "—", "section": "工具矩阵"}, {"id": "M5-通4", "q": "哪一步 AI 最帮得上忙，哪一步最不靠谱？举个最近的例子。", "follow": "", "priority": "必问", "minutes": 3, "evidence": "例子截图（有则）", "section": "AI 覆盖图"}, {"id": "M5-通5", "q": "产出交给谁？对方最常退回的原因是什么？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "交接标准缺口"}, {"id": "M5-通6", "q": "如果能改一件事，你最想改什么？", "follow": "", "priority": "必问", "minutes": 2, "evidence": "—", "section": "机会清单"}, {"id": "M5-结构", "q": "【结构】参数表统一到什么程度？图纸和参数表谁是最终依据？", "follow": "", "priority": "选问", "minutes": 3, "evidence": "参数表样例", "section": "岗位卡"}, {"id": "M5-电路", "q": "【电路板】引脚定义、上下拉这类任务，国内外模型对比过的结果是什么？", "follow": "具体错在哪？", "priority": "选问", "minutes": 3, "evidence": "对比记录（有则）", "section": "工具选型"}, {"id": "M5-固件", "q": "【固件】固件包交给烧录前要过哪些验证？谁签字？", "follow": "", "priority": "选问", "minutes": 3, "evidence": "验证清单", "section": "人工节点边界"}, {"id": "M5-应用", "q": "【应用开发】Cursor 两个 Ultra 不够用，主要用在哪类任务？转 Trae/国内模型后哪些留在 Cursor？", "follow": "", "priority": "选问", "minutes": 3, "evidence": "用量截图（有则）", "section": "工具与成本"}, {"id": "M5-测试", "q": "【测试】测试用例从哪来？AI 能不能根据需求直接生成用例？", "follow": "", "priority": "选问", "minutes": 3, "evidence": "用例样例", "section": "岗位卡"}, {"id": "M5-采购", "q": "【采购】选型结论怎么传到采购？BOM 变更怎么通知？", "follow": "", "priority": "选问", "minutes": 3, "evidence": "BOM/采购单样例", "section": "人工节点边界"}]}, {"code": "M6", "name": "工具、账号与成本统一", "target": "各岗位 + 管理层", "goal": "形成「岗位×工具×账号×月支出」矩阵", "questions": [{"id": "M6-1", "q": "各部门现在付费的 AI 工具有哪些？大致月支出？", "follow": "以盘点表为准，现场只核对差异", "priority": "必问", "minutes": 3, "evidence": "盘点表", "section": "工具与成本矩阵"}, {"id": "M6-2", "q": "员工自费的工具有哪些？公司是否打算统一报销或统一采购？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "账号统一建议"}, {"id": "M6-3", "q": "哪些任务必须用境外模型（固件、引脚、出图）？哪些已经确定转国内？", "follow": "转国内后效果怎么验收？", "priority": "必问", "minutes": 4, "evidence": "—", "section": "工具选型"}, {"id": "M6-4", "q": "账号谁管？离职交接怎么办？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "账号治理"}, {"id": "M6-5", "q": "统一工具后，你能接受的月预算区间是多少？", "follow": "", "priority": "选问", "minutes": 3, "evidence": "—", "section": "成本建议"}]}, {"code": "M7", "name": "钉钉系统现场走查", "target": "钉钉管理员 / 研发经理", "goal": "看清数据结构与接口方式，判断看板与移交能否落在钉钉上", "questions": [{"id": "M7-1", "q": "钉钉是什么版本？有哪些 AI 表格（研发管理、PLM/PMS、CRM、行政仓储）？", "follow": "", "priority": "必问", "minutes": 4, "evidence": "后台截图", "section": "系统现状"}, {"id": "M7-2", "q": "研发管理表有哪些字段、视图？任务、节点、负责人、状态怎么表达？", "follow": "", "priority": "必问", "minutes": 8, "evidence": "字段与视图截图", "section": "看板数据源"}, {"id": "M7-3", "q": "AI 现在怎么读写钉钉数据：开放平台应用、机器人、AI 表格自带能力还是别的？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "配置截图", "section": "对接方式"}, {"id": "M7-4", "q": "现有审批模板有哪些？审批通过后能不能自动触发下一步？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "审批模板列表", "section": "人审移交"}, {"id": "M7-5", "q": "知识库放在钉钉里还是另外的系统？", "follow": "", "priority": "选问", "minutes": 3, "evidence": "—", "section": "知识库现状"}]}, {"code": "M8", "name": "数据与保密边界", "target": "管理层 / 钉钉管理员", "goal": "确定哪些数据能进哪些工具", "questions": [{"id": "M8-1", "q": "业主对使用境外工具有没有书面要求？", "follow": "没有书面要求时，公司内部口径是什么？", "priority": "必问", "minutes": 3, "evidence": "条款（去敏）", "section": "数据路线"}, {"id": "M8-2", "q": "哪类资料绝不能出公司电脑？哪类可以进云端 AI？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "数据分级"}, {"id": "M8-3", "q": "员工个人账号里有没有公司资料？打算怎么处理？", "follow": "", "priority": "选问", "minutes": 3, "evidence": "—", "section": "账号治理"}]}, {"code": "M9", "name": "市场营销、商务与 AI 工牌", "target": "市场营销 / 商务", "goal": "找 A 线落点与销售 AI 化机会", "questions": [{"id": "M9-1", "q": "现在品宣做哪些内容（产品图、视频、展会、方案册）？谁做、用什么工具？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "素材样例", "section": "营销 AI 化建议"}, {"id": "M9-2", "q": "驻场商务怎么把客户需求带回研发？录音、纪要还是口述？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "B1 需求节点"}, {"id": "M9-3", "q": "AI 工牌目前用在哪里？分析结果给谁看？", "follow": "后续计划扩到多少个基地？", "priority": "选问", "minutes": 3, "evidence": "—", "section": "机会清单"}, {"id": "M9-4", "q": "工作坊里最想先学哪类：产品商业视觉、宣传视频、数字人、电商出图？", "follow": "", "priority": "选问", "minutes": 2, "evidence": "—", "section": "A 线课程"}]}, {"code": "M10", "name": "基线与度量", "target": "研发经理", "goal": "拿到能证明效果的前后对比", "questions": [{"id": "M10-1", "q": "有没有一个用 AI 前、一个用 AI 后的同类项目，可以对比工期？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "两个项目的时间线", "section": "基线"}, {"id": "M10-2", "q": "拆任务、首版设计、评审通过率，现在大约是多少？", "follow": "数字照录，注明来源", "priority": "必问", "minutes": 3, "evidence": "—", "section": "度量指标"}, {"id": "M10-3", "q": "以后这几个数字由谁、在哪里记？", "follow": "能否直接从钉钉表算出？", "priority": "选问", "minutes": 3, "evidence": "—", "section": "看板指标"}]}, {"code": "M11", "name": "收尾三确认", "target": "管理层（最后一场）", "goal": "拿到下一步的人、日期和资料", "questions": [{"id": "M11-1", "q": "今天我理解的 3 条主要发现是……这样理解对吗？", "follow": "当场复述，记录对方修正", "priority": "必问", "minutes": 5, "evidence": "—", "section": "报告·结论"}, {"id": "M11-2", "q": "调研报告汇报定在 01-08（五）可以吗？谁参加？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "P4 汇报"}, {"id": "M11-3", "q": "后续文件与付款由谁签字确认？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "签约"}, {"id": "M11-4", "q": "还缺的资料，谁在什么日期前补给我？", "follow": "", "priority": "必问", "minutes": 3, "evidence": "—", "section": "P3 分析"}]}], "tags": ["交接不清", "等待审核", "返工", "信息分散", "工具不顺", "账号成本", "skill 缺失", "skill 质量", "数据不能出境", "缺基线数据", "权限不清", "依赖个人经验"]}</script>
+    <script src="ui.js"></script>
+    <script>
+      const BANK = (function () {
+        var d = null;
+        try { if (window.Hark && typeof Hark.data === "function") d = Hark.data("bank"); } catch (e) {}
+        if (!d) { try { d = JSON.parse(document.getElementById("bank").textContent); } catch (e) {} }
+        return d || { project: "", sessions: [], modules: [], tags: [] };
+      })();
+      (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+        var clean = function (s) { return String(s == null ? "" : s).replace(/\r?\n+/g, " / ").replace(/\|/g, "｜").trim(); };
+        var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        var fmt = function (sec) { return pad(Math.floor(sec / 3600)) + ":" + pad(Math.floor(sec / 60) % 60) + ":" + pad(sec % 60); };
+        var clock = function (ms) { var d = new Date(ms); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+        var TAGS = BANK.tags || [];
+        var sessById = {}, qById = {};
+        BANK.sessions.forEach(function (s) { sessById[s.id] = s; });
+        BANK.modules.forEach(function (m) { m.questions.forEach(function (q) { qById[q.id] = q; q._mod = m.code; }); });
+
+        /* Which questions a session asks, grouped by module in bank order */
+        function groupsFor(sess) {
+          var codes = sess.modules.slice();
+          if (!codes.some(function (c) { return c.split("-")[0] === "M0"; })) codes.unshift("M0");
+          var pick = {};
+          codes.forEach(function (c) {
+            var i = c.indexOf("-"), m = i < 0 ? c : c.slice(0, i);
+            var p = pick[m] || (pick[m] = { all: false, ids: {}, common: false });
+            if (i < 0) p.all = true; else { p.ids[c] = true; p.common = true; }
+          });
+          return BANK.modules.filter(function (m) { return pick[m.code]; }).map(function (m) {
+            var p = pick[m.code];
+            var qs = m.questions.filter(function (q) { return p.all || p.ids[q.id] || (p.common && q.id.indexOf(m.code + "-通") === 0); });
+            var must = qs.filter(function (q) { return q.priority === "必问"; });
+            return { mod: m, qs: must.concat(qs.filter(function (q) { return q.priority !== "必问"; })) };
+          });
+        }
+
+        /* In-memory state, one record per session */
+        var S = {}, cur = BANK.sessions[0] ? BANK.sessions[0].id : "", openQ = null, lastQ = null, groups = [];
+        function ss(sid) { return S[sid] || (S[sid] = { role: "", acc: 0, start: null, firstStart: null, q: {}, extras: [], finds: [] }); }
+        function qs(sid, qid) { var s = ss(sid); return s.q[qid] || (s.q[qid] = { stamps: [], status: "", note: "", tags: [], conf: "", follow: false, followText: "", ev: "" }); }
+        function elapsed(s) { return Math.floor((s.acc + (s.start ? Date.now() - s.start : 0)) / 1000); }
+        function touched(st) { return !!(st && (st.stamps.length || st.status || st.note.trim() || st.tags.length || st.conf || st.follow || st.followText.trim() || st.ev.trim())); }
+
+        var store = null;
+        try { store = window.localStorage; var raw = store.getItem("zuanmu-interview-v1"); if (raw) { var o = JSON.parse(raw); if (o && o.S) { S = o.S; if (o.cur && sessById[o.cur]) cur = o.cur; } } } catch (e) { store = null; }
+        var saveT = null;
+        function saveNow() { if (!store) return; try { store.setItem("zuanmu-interview-v1", JSON.stringify({ S: S, cur: cur })); } catch (e) {} }
+        window.addEventListener("pagehide", saveNow); document.addEventListener("visibilitychange", function () { if (document.hidden) saveNow(); });
+        function save() { if (!store) return; clearTimeout(saveT); saveT = setTimeout(function () { try { store.setItem("zuanmu-interview-v1", JSON.stringify({ S: S, cur: cur })); } catch (e) {} }, 400); }
+
+        var toastT = null;
+        function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("is-on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("is-on"); }, 2200); }
+
+        /* Session picker */
+        $("session").innerHTML = BANK.sessions.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.id + " " + s.who + " " + s.time) + "</option>"; }).join("");
+
+        function renderSession() {
+          var sess = sessById[cur], s = ss(cur);
+          $("session").value = cur;
+          $("sessSum").textContent = sess.id + " · " + sess.who + " · " + sess.minutes + " 分钟";
+          $("sessInfo").innerHTML =
+            "<dt>对象</dt><dd>" + esc(sess.who) + "</dd><dt>时间</dt><dd>" + esc(sess.time) + "（" + esc(sess.minutes) + " 分钟）</dd>" +
+            "<dt>请对方带</dt><dd>" + esc(sess.bring || "—") + "</dd><dt>备注</dt><dd>" + esc(sess.note || "—") + "</dd>";
+          $("role").value = s.role;
+          groups = groupsFor(sess);
+          $("list").innerHTML = groups.map(function (g) {
+            return '<section class="x-mod" data-mod="' + esc(g.mod.code) + '"><button type="button" class="x-mod__head" aria-expanded="true">' +
+              '<span class="x-mod__name">' + esc(g.mod.code + " " + g.mod.name) + '<span class="x-mod__count"></span></span>' +
+              '<span class="x-mod__goal">目的：' + esc(g.mod.goal) + "</span></button>" +
+              '<div class="x-mod__list">' + g.qs.map(cardHTML).join("") + "</div></section>";
+          }).join("");
+          groups.forEach(function (g) { g.qs.forEach(function (q) { refreshCard(q.id); }); });
+          openQ = null; lastQ = null;
+          applySearch(); refreshMods(); refreshTimer(); refreshFab();
+        }
+
+        function cardHTML(q) {
+          return '<article class="x-q' + (q.priority === "必问" ? " is-must" : "") + '" data-q="' + esc(q.id) + '">' +
+            '<button type="button" class="x-q__head" aria-expanded="false"><span class="x-q__meta"></span>' +
+            '<span class="x-q__q">' + esc(q.q) + "</span>" +
+            (q.follow ? '<span class="x-q__f">追问：' + esc(q.follow) + "</span>" : "") +
+            (q.evidence ? '<span class="x-q__e">要的证据：' + esc(q.evidence) + "</span>" : "") +
+            '</button><div class="x-q__body" hidden></div></article>';
+        }
+
+        function bodyHTML() {
+          return '<div class="x-row"><button type="button" class="x-big x-grow" data-act="stamp">打点</button>' +
+            '<button type="button" class="x-btn" data-act="asked" aria-pressed="false">已问</button>' +
+            '<button type="button" class="x-btn" data-act="skip" aria-pressed="false">跳过</button></div>' +
+            '<div class="x-chips x-stamps" aria-label="时间点，点两次删除"></div>' +
+            '<label class="x-field"><span class="x-label">回答要点</span><textarea class="x-ta" data-f="note" placeholder="原话加引号"></textarea></label>' +
+            '<div class="x-field"><span class="x-label">标签（可多选）</span><div class="x-chips">' +
+            TAGS.map(function (t) { return '<button type="button" class="x-tag" data-act="tag" data-tag="' + esc(t) + '" aria-pressed="false">' + esc(t) + "</button>"; }).join("") +
+            "</div></div>" +
+            '<div class="x-field"><span class="x-label">置信度</span><div class="x-seg" role="group" aria-label="置信度">' +
+            ["高", "中", "低"].map(function (v) { return '<button type="button" data-act="conf" data-v="' + v + '" aria-pressed="false">' + v + "</button>"; }).join("") +
+            "</div></div>" +
+            '<div class="x-row"><button type="button" class="x-btn" data-act="follow" aria-pressed="false">需追问</button>' +
+            '<input class="x-input x-grow" data-f="followText" placeholder="追问什么" autocomplete="off" /></div>' +
+            '<label class="x-field"><span class="x-label">证据</span><input class="x-input" data-f="ev" placeholder="截图编号或文件名，如 IMG_0123" autocomplete="off" /></label>';
+        }
+
+        function cardEl(qid) { return $("list").querySelector('.x-q[data-q="' + (window.CSS && CSS.escape ? CSS.escape(qid) : qid) + '"]'); }
+
+        function refreshCard(qid) {
+          var el = cardEl(qid); if (!el) return;
+          var q = qById[qid], st = (ss(cur).q[qid]) || null;
+          var status = st ? st.status : "";
+          el.classList.toggle("is-asked", status === "asked");
+          el.classList.toggle("is-skip", status === "skip");
+          var meta = '<b>' + esc(q.id) + '</b><span class="x-badge' + (q.priority === "必问" ? " x-badge--must" : "") + '">' + esc(q.priority) + "</span>";
+          if (q.minutes) meta += '<span class="pill">' + esc(q.minutes) + " 分钟</span>";
+          if (q.section && q.section !== "—") meta += '<span class="pill">' + esc(q.section) + "</span>";
+          if (status === "asked") meta += '<span class="x-ok">已问</span>';
+          if (status === "skip") meta += '<span class="x-badge">跳过</span>';
+          if (st && st.stamps.length) meta += '<span class="pill">打点 ' + st.stamps.length + "</span>";
+          if (st && st.follow) meta += '<span class="x-badge">需追问</span>';
+          el.querySelector(".x-q__meta").innerHTML = meta;
+          var body = el.querySelector(".x-q__body");
+          if (!body.firstChild || !st) return;
+          body.querySelector(".x-stamps").innerHTML = st.stamps.map(function (t, i) { return '<button type="button" class="x-stamp" data-act="unstamp" data-i="' + i + '">' + esc(t) + "</button>"; }).join("");
+          body.querySelector('[data-act="asked"]').setAttribute("aria-pressed", status === "asked");
+          body.querySelector('[data-act="skip"]').setAttribute("aria-pressed", status === "skip");
+          body.querySelector('[data-act="follow"]').setAttribute("aria-pressed", !!st.follow);
+          [].forEach.call(body.querySelectorAll('[data-act="tag"]'), function (b) { b.setAttribute("aria-pressed", st.tags.indexOf(b.getAttribute("data-tag")) >= 0); });
+          [].forEach.call(body.querySelectorAll('[data-act="conf"]'), function (b) { b.setAttribute("aria-pressed", st.conf === b.getAttribute("data-v")); });
+        }
+
+        function changed(qid) { lastQ = qid; refreshCard(qid); refreshMods(); refreshFab(); save(); }
+
+        function refreshMods() {
+          var askedMust = 0, totalMust = 0, qmap = ss(cur).q;
+          [].forEach.call($("list").querySelectorAll(".x-mod"), function (sec, i) {
+            var g = groups[i], a = 0, t = 0;
+            g.qs.forEach(function (q) { if (q.priority === "必问") { t++; if (qmap[q.id] && qmap[q.id].status === "asked") a++; } });
+            askedMust += a; totalMust += t;
+            sec.querySelector(".x-mod__count").textContent = t ? "必问 " + a + "/" + t : "选问 " + g.qs.length;
+          });
+          var chip = $("progress");
+          chip.textContent = "必问 已问 " + askedMust + " / 共 " + totalMust;
+          chip.classList.toggle("chip--solid", totalMust > 0 && askedMust === totalMust);
+        }
+
+        function refreshTimer() {
+          var s = ss(cur);
+          $("timer").textContent = fmt(elapsed(s));
+          $("timer").classList.toggle("is-running", !!s.start);
+          $("startBtn").textContent = s.start ? "暂停" : elapsed(s) > 0 ? "继续" : "开始";
+          $("startBtn").classList.toggle("is-running", !!s.start);
+          $("hint").hidden = !!s.start || elapsed(s) > 0;
+        }
+        function refreshFab() { $("fabTarget").textContent = openQ || lastQ || "—"; }
+        setInterval(function () { $("timer").textContent = fmt(elapsed(ss(cur))); }, 250);
+
+        $("startBtn").addEventListener("click", function () {
+          var s = ss(cur);
+          if (s.start) { s.acc += Date.now() - s.start; s.start = null; toast("已暂停 " + fmt(elapsed(s))); }
+          else { s.start = Date.now(); if (!s.firstStart) s.firstStart = Date.now(); }
+          refreshTimer(); save();
+        });
+
+        function arm(btn, onConfirm, label) {
+          if (btn.classList.contains("is-armed")) { btn.classList.remove("is-armed"); onConfirm(); return; }
+          var old = btn.textContent; btn.classList.add("is-armed"); btn.textContent = label;
+          setTimeout(function () { if (btn.isConnected && btn.classList.contains("is-armed")) { btn.classList.remove("is-armed"); btn.textContent = old; } }, 3000);
+        }
+        $("resetBtn").addEventListener("click", function () {
+          var b = this;
+          arm(b, function () { var s = ss(cur); s.acc = 0; s.start = null; b.textContent = "计时归零"; refreshTimer(); save(); toast("计时已归零"); }, "再点一次确认归零");
+        });
+
+        $("session").addEventListener("change", function () { cur = this.value; renderSession(); if (!$("sumView").hidden) renderSummary(); save(); window.scrollTo(0, 0); });
+        $("role").addEventListener("input", function () { ss(cur).role = this.value; save(); });
+
+        function stamp(qid) {
+          var s = ss(cur), st = qs(cur, qid), t = fmt(elapsed(s));
+          st.stamps.push(t); st.status = "asked"; changed(qid);
+          toast("已打点 " + qid + " · " + t + (s.start ? "" : "（计时未开始）"));
+        }
+
+        function openCard(qid) {
+          if (openQ && openQ !== qid) closeCard(openQ);
+          var el = cardEl(qid); if (!el) return;
+          var body = el.querySelector(".x-q__body");
+          if (!body.firstChild) {
+            body.innerHTML = bodyHTML();
+            var st = ss(cur).q[qid];
+            if (st) { body.querySelector('[data-f="note"]').value = st.note; body.querySelector('[data-f="followText"]').value = st.followText; body.querySelector('[data-f="ev"]').value = st.ev; }
+          }
+          qs(cur, qid);
+          body.hidden = false; el.classList.add("is-open");
+          el.querySelector(".x-q__head").setAttribute("aria-expanded", "true");
+          openQ = qid; lastQ = qid; refreshCard(qid); refreshFab();
+          try { el.scrollIntoView({ block: "start" }); } catch (e) {}
+        }
+        function closeCard(qid) {
+          var el = cardEl(qid); if (!el) return;
+          el.querySelector(".x-q__body").hidden = true; el.classList.remove("is-open");
+          el.querySelector(".x-q__head").setAttribute("aria-expanded", "false");
+          if (openQ === qid) openQ = null; refreshFab();
+        }
+
+        $("list").addEventListener("click", function (e) {
+          var mh = e.target.closest(".x-mod__head");
+          if (mh) { var sec = mh.parentNode; var c = sec.classList.toggle("is-collapsed"); mh.setAttribute("aria-expanded", !c); return; }
+          var card = e.target.closest(".x-q"); if (!card) return;
+          var qid = card.getAttribute("data-q");
+          if (e.target.closest(".x-q__head")) { if (openQ === qid) closeCard(qid); else openCard(qid); return; }
+          var b = e.target.closest("[data-act]"); if (!b) return;
+          var st = qs(cur, qid), act = b.getAttribute("data-act");
+          if (act === "stamp") return stamp(qid);
+          if (act === "asked") st.status = st.status === "asked" ? "" : "asked";
+          else if (act === "skip") st.status = st.status === "skip" ? "" : "skip";
+          else if (act === "follow") st.follow = !st.follow;
+          else if (act === "conf") st.conf = st.conf === b.getAttribute("data-v") ? "" : b.getAttribute("data-v");
+          else if (act === "tag") { var t = b.getAttribute("data-tag"), i = st.tags.indexOf(t); if (i >= 0) st.tags.splice(i, 1); else st.tags.push(t); }
+          else if (act === "unstamp") {
+            var idx = +b.getAttribute("data-i");
+            return arm(b, function () { st.stamps.splice(idx, 1); changed(qid); toast("已删除时间点"); }, "删除？");
+          }
+          changed(qid);
+        });
+        $("list").addEventListener("input", function (e) {
+          var f = e.target.getAttribute("data-f"); if (!f) return;
+          var qid = e.target.closest(".x-q").getAttribute("data-q"), st = qs(cur, qid);
+          st[f] = e.target.value;
+          if (f === "followText" && e.target.value.trim() && !st.follow) { st.follow = true; changed(qid); } else { lastQ = qid; save(); }
+        });
+
+        $("fab").addEventListener("click", function () {
+          var qid = openQ || lastQ;
+          if (!qid) return toast("先点开一道题");
+          stamp(qid);
+        });
+
+        function applySearch() {
+          var term = $("search").value.trim().toLowerCase(), any = false;
+          [].forEach.call($("list").querySelectorAll(".x-mod"), function (sec, i) {
+            var vis = 0;
+            groups[i].qs.forEach(function (q) {
+              var hit = !term || [q.id, q.q, q.follow, q.evidence].join(" ").toLowerCase().indexOf(term) >= 0;
+              cardEl(q.id).hidden = !hit; if (hit) vis++;
+            });
+            sec.hidden = !vis; if (vis) any = true;
+            if (term) { sec.classList.remove("is-collapsed"); sec.querySelector(".x-mod__head").setAttribute("aria-expanded", "true"); }
+          });
+          $("noHit").hidden = any;
+        }
+        $("search").addEventListener("input", applySearch);
+
+        /* Off-list notes */
+        var extraT = "00:00:00";
+        function renderExtras() {
+          var s = ss(cur);
+          $("extraList").innerHTML = s.extras.length ? s.extras.map(function (x, i) {
+            return '<li class="x-field"><span class="x-label">' + esc(x.t) + '</span><textarea class="x-ta" data-ex="' + i + '" aria-label="题外记录 ' + esc(x.t) + '"></textarea></li>';
+          }).join("") : '<li class="x-empty">还没有题外记录。</li>';
+          [].forEach.call($("extraList").querySelectorAll("[data-ex]"), function (ta) { ta.value = s.extras[+ta.getAttribute("data-ex")].text; });
+        }
+        $("extraBtn").addEventListener("click", function () {
+          extraT = fmt(elapsed(ss(cur))); $("extraTime").textContent = extraT; $("extraText").value = "";
+          renderExtras(); $("extraSheet").hidden = false; $("extraText").focus();
+        });
+        $("extraSave").addEventListener("click", function () {
+          var v = $("extraText").value.trim(); if (!v) return toast("先写内容");
+          ss(cur).extras.push({ t: extraT, text: v }); save();
+          $("extraSheet").hidden = true; document.body.classList.remove("x-typing"); toast("题外记录已存 · " + extraT);
+        });
+        $("extraList").addEventListener("input", function (e) { var i = e.target.getAttribute("data-ex"); if (i != null) { ss(cur).extras[+i].text = e.target.value; save(); } });
+
+        /* Findings, up to five */
+        function renderFinds() {
+          var s = ss(cur);
+          while (s.finds.length < 5) s.finds.push({ text: "", tag: "" });
+          $("findList").innerHTML = s.finds.map(function (f, i) {
+            return '<div class="x-find"><span class="x-label">发现 ' + (i + 1) + '</span><input class="x-input" data-fi="' + i + '" data-k="text" placeholder="一句话说清发现" autocomplete="off" />' +
+              '<select class="x-select" data-fi="' + i + '" data-k="tag" aria-label="发现 ' + (i + 1) + ' 的标签"><option value="">选标签</option>' +
+              TAGS.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + "</option>"; }).join("") + "</select></div>";
+          }).join("");
+          [].forEach.call($("findList").querySelectorAll("[data-fi]"), function (el) { el.value = s.finds[+el.getAttribute("data-fi")][el.getAttribute("data-k")]; });
+        }
+        $("findBtn").addEventListener("click", function () { renderFinds(); $("findSheet").hidden = false; });
+        function onFind(e) { var i = e.target.getAttribute("data-fi"); if (i == null) return; ss(cur).finds[+i][e.target.getAttribute("data-k")] = e.target.value; save(); }
+        $("findList").addEventListener("input", onFind);
+        $("findList").addEventListener("change", onFind);
+
+        [].forEach.call(document.querySelectorAll(".x-sheet"), function (sh) {
+          sh.addEventListener("click", function (e) {
+            if (e.target === sh || e.target.closest("[data-close]")) { sh.hidden = true; document.body.classList.remove("x-typing"); if (!$("sumView").hidden) renderSummary(); }
+          });
+        });
+
+        /* Typing hides the floating controls so the keyboard has room */
+        document.addEventListener("focusin", function (e) { if (e.target.matches("#list input, #list textarea, #role, #search")) document.body.classList.add("x-typing"); });
+        document.addEventListener("focusout", function () { setTimeout(function () { var a = document.activeElement; if (!a || !a.matches("#list input, #list textarea, #role, #search")) document.body.classList.remove("x-typing"); }, 50); });
+
+        /* Record text */
+        function sessionTouched(sid) {
+          var s = S[sid]; if (!s) return false;
+          if (s.acc || s.start || s.role.trim() || s.extras.length) return true;
+          if (s.finds.some(function (f) { return f.text && f.text.trim(); })) return true;
+          return Object.keys(s.q).some(function (k) { return touched(s.q[k]); });
+        }
+        function record(sid) {
+          var sess = sessById[sid], s = ss(sid), gs = groupsFor(sess), L = [], unasked = [];
+          L.push("项目：" + BANK.project);
+          L.push("场次：" + sid + " " + sess.who + " " + sess.time);
+          L.push("受访岗位：" + (clean(s.role) || "未填"));
+          L.push("日期时间：" + (s.firstStart ? clock(s.firstStart) + " 开始计时；" : "未计时；") + "导出 " + clock(Date.now()));
+          L.push("计时总长：" + fmt(elapsed(s)));
+          L.push("字段：场次|题号|时间点|状态|标签|置信度|需追问|证据|回答要点");
+          gs.forEach(function (g) {
+            g.qs.forEach(function (q) {
+              var st = s.q[q.id];
+              if (q.priority === "必问" && !(st && st.status === "asked")) unasked.push(q.id);
+              if (!touched(st)) return;
+              L.push([sid, q.id, st.stamps.join(","), st.status === "asked" ? "已问" : st.status === "skip" ? "跳过" : "未标",
+                st.tags.join("、"), st.conf, st.follow ? "是" + (st.followText.trim() ? "：" + clean(st.followText) : "") : "",
+                clean(st.ev), clean(st.note)].map(clean).join("|"));
+            });
+          });
+          s.extras.forEach(function (x) { if (x.text.trim()) L.push("题外|" + x.t + "|" + clean(x.text)); });
+          s.finds.forEach(function (f) { if (f.text && f.text.trim()) L.push("发现|" + clean(f.tag) + "|" + clean(f.text)); });
+          L.push("未问必问: " + (unasked.length ? unasked.join(",") : "无"));
+          return L.join("\n");
+        }
+        var PREFIX = "【访谈记录·请保存并回填】";
+
+        function renderSummary() {
+          var sess = sessById[cur], s = ss(cur), gs = groupsFor(sess);
+          var mustA = 0, mustT = 0, optA = 0, unasked = [], follows = [];
+          gs.forEach(function (g) {
+            g.qs.forEach(function (q) {
+              var st = s.q[q.id], asked = st && st.status === "asked";
+              if (q.priority === "必问") { mustT++; if (asked) mustA++; else unasked.push({ id: q.id, skip: st && st.status === "skip" }); }
+              else if (asked) optA++;
+              if (st && st.follow) follows.push({ id: q.id, text: st.followText });
+            });
+          });
+          $("sumTitle").textContent = "本场小结 · " + sess.id + " " + sess.who;
+          $("sumStats").innerHTML =
+            '<div class="stat"><span class="stat__fig">' + mustA + " / " + mustT + '</span><span class="stat__label">必问已问</span></div>' +
+            '<div class="stat"><span class="stat__fig">' + optA + '</span><span class="stat__label">选问已问</span></div>' +
+            '<div class="stat"><span class="stat__fig">' + follows.length + '</span><span class="stat__label">需追问</span></div>' +
+            '<div class="stat"><span class="stat__fig">' + fmt(elapsed(s)) + '</span><span class="stat__label">计时总长</span></div>';
+          $("sumUnasked").innerHTML = unasked.length ? unasked.map(function (u) { return '<span class="chip">' + esc(u.id) + (u.skip ? " 跳过" : "") + "</span>"; }).join("") : '<span class="chip chip--solid">必问全部问完</span>';
+          $("sumFollow").innerHTML = follows.length ? follows.map(function (f) { return '<li><b>' + esc(f.id) + "</b> " + esc(f.text || "（未写内容）") + "</li>"; }).join("") : '<li class="x-empty">没有标记需追问的题。</li>';
+          $("recordTa").value = PREFIX + "\n" + record(cur);
+          var ids = BANK.sessions.map(function (x) { return x.id; }).filter(sessionTouched);
+          if (ids.indexOf(cur) < 0) ids.push(cur);
+          ids.sort(function (a, b) { return BANK.sessions.indexOf(sessById[a]) - BANK.sessions.indexOf(sessById[b]); });
+          $("allNote").textContent = "包含 " + ids.length + " 场：" + ids.join("、");
+          $("allTa").value = PREFIX + "\n" + ids.map(record).join("\n\n----------\n\n");
+        }
+
+        function showSummary(on) {
+          $("listView").hidden = on; $("sumView").hidden = !on;
+          $("viewBtn").textContent = on ? "返回题单" : "本场小结 / 导出";
+          $("fab").hidden = on;
+          if (on) renderSummary();
+          window.scrollTo(0, 0);
+        }
+        $("viewBtn").addEventListener("click", function () { showSummary($("sumView").hidden); });
+        $("backBtn").addEventListener("click", function () { showSummary(false); });
+
+        function tryCopy(id) {
+          var ta = $(id), ok = false;
+          try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+          try { ok = document.execCommand("copy"); } catch (e) {}
+          try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(function () { toast("已拷贝"); }, function () {}); } catch (e) {}
+          toast(ok ? "已拷贝" : "已全选；如未拷贝成功，请长按文本框选「拷贝」");
+        }
+        [].forEach.call(document.querySelectorAll("[data-copy]"), function (b) { b.addEventListener("click", function () { tryCopy(b.getAttribute("data-copy")); }); });
+        ["recordTa", "allTa"].forEach(function (id) { $(id).addEventListener("focus", function () { try { this.select(); } catch (e) {} }); });
+        function stampName() { var d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()); }
+        function shareText(id) {
+          renderSummary();
+          var text = $(id).value, name = "访谈记录-" + (id === "allTa" ? "全部" : cur) + "-" + stampName() + ".txt";
+          var file = null;
+          try { file = new File([text], name, { type: "text/plain" }); } catch (e) {}
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], title: name }).catch(function () {});
+            return;
+          }
+          if (navigator.share) { navigator.share({ title: name, text: text }).catch(function () {}); return; }
+          try { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("已下载 " + name); }
+          catch (e) { tryCopy(id); }
+        }
+        [].forEach.call(document.querySelectorAll("[data-share]"), function (b) { b.addEventListener("click", function () { shareText(b.getAttribute("data-share")); }); });
+        $("wipeBtn").addEventListener("click", function () {
+          var b = this;
+          arm(b, function () { S = {}; try { store && store.removeItem("zuanmu-interview-v1"); } catch (e) {} b.textContent = "清空全部记录"; renderSession(); renderSummary(); toast("已清空"); }, "确定清空？先分享备份");
+        });
+        $("saveState").textContent = store ? "自动保存在本机，刷新不丢" : "本机无法保存，请勿刷新";
+
+        renderSession();
+      })();
+    </script>
+  </body>
+</html>
