@@ -1,0 +1,14 @@
+{
+ "order": [
+  "01-ambient_cynicmusic_calm-ambient-1",
+  "02-dataflow_vitalezzz_through-the-universe",
+  "03-epic_vitalezzz_subspace"
+ ],
+ "default": "01-ambient_cynicmusic_calm-ambient-1",
+ "formats": {
+  "opus": "opus-96k/{id}.ogg",
+  "mp3": "mp3-128k/{id}.mp3"
+ },
+ "loudness_lufs": -20,
+ "license": "CC0 1.0 (all three), see LICENSES.md"
+}
