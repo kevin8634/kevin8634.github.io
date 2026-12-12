@@ -579,7 +579,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             data = {
                 "ok": True,
                 "service": "workbench_server",
-                "version": "9.1",
+                "version": "9.2",
                 "upstream_host": CONFIG["upstream_host"],
             }
             self._send_json(200, data)
