@@ -823,6 +823,1669 @@ def build_synth_prompt(q, ctx, snips, agent_results):
 MULTI_AGENT_SEMAPHORE = threading.Semaphore(1)
 
 
+# ===== v9.5 项目文件夹监听 / Git 提交 / 卡点规则（Gemini 生成，I14 拼接）=====
+# 项目文件夹监听、轻量级 Git 读取、规范规则计算及面向客户视图脱敏模块
+
+import os
+import re
+import csv
+import json
+import zlib
+import time
+import queue
+import struct
+import shutil
+import datetime
+import subprocess
+import threading   # [审核] 单独测试时需要（拼入服务后服务已导入）
+from collections import deque
+
+LIVE_ID_RE = re.compile(r"(?<![A-Za-z0-9])([A-Z]{2}-\d{2})(?![0-9])")
+CLIENT_UNSAFE_RE = re.compile(
+    r"报价|让价|谈判|底线|压价|内部|决策日志|干系人|商业论证|风险登记|假设日志|经营异常|[¥￥]|\d[\d,]*(\.\d+)?\s*(元|万元)|Rhett|王磊|锐特|起士妙动|[Hh]ark|e[p]_|go\.penguin|lab_proxy|Gemini|gemini|Penguin|penguin"
+)
+
+
+def live_safe(text):
+    """检测输入文本是否满足客户安全检查条件。"""
+    if not text:
+        return True
+    return CLIENT_UNSAFE_RE.search(str(text)) is None
+
+
+def live_ignored(relpath):
+    """判断给定的统一正斜杠相对路径是否应被项目监控忽略。"""
+    parts = relpath.replace("\\", "/").strip("/").split("/")
+    for p in parts:
+        if not p:
+            continue
+        if p.startswith(".") or p.startswith("~$") or p.endswith("~") or p == "__pycache__":
+            return True
+        if p.lower() in ("thumbs.db", "desktop.ini"):
+            return True
+    last = parts[-1].lower() if parts else ""
+    for ext in (".tmp", ".swp", ".part", ".crdownload"):
+        if last.endswith(ext):
+            return True
+    return False
+
+
+def live_now_ms():
+    """获取当前本地时间的毫秒级整数时间戳。"""
+    return int(time.time() * 1000)
+
+
+def live_today():
+    """获取当前本地日期对象。"""
+    return datetime.date.today()
+
+
+def read_text_any(path):
+    """读取指定路径文件文本内容，限制前2MB且兼容主流编码。"""
+    try:
+        with open(path, "rb") as f:
+            raw = f.read(2 * 1024 * 1024)
+        for enc in ("utf-8-sig", "utf-8", "gb18030"):
+            try:
+                return raw.decode(enc)
+            except Exception:
+                continue
+        return raw.decode("utf-8", errors="replace")
+    except Exception:
+        return ""
+
+
+def read_csv_rows(path):
+    """读取CSV表格并规范化表头与单元格字段，文件缺失返回空列表。"""
+    txt = read_text_any(path)
+    if not txt.strip():
+        return []
+    try:
+        lines = txt.splitlines()
+        reader = csv.reader(lines)
+        raw_header = next(reader, None)
+        if not raw_header:
+            return []
+        header = [h.strip().lstrip("\ufeff") for h in raw_header]
+        rows = []
+        for r in reader:
+            if not r or not any(x.strip() for x in r):
+                continue
+            item = {}
+            for i, h in enumerate(header):
+                val = r[i].strip() if i < len(r) else ""
+                item[h] = val
+            rows.append(item)
+        return rows
+    except Exception:
+        return []
+
+
+def parse_date(s):
+    """解析日期字符串为本地日期对象。"""
+    if not s:
+        return None
+    s = str(s).strip()
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%Y.%m.%d"):
+        try:
+            return datetime.datetime.strptime(s, fmt).date()
+        except Exception:
+            pass
+    m = re.search(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", s)
+    if m:
+        try:
+            return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except Exception:
+            pass
+    return None
+
+
+def parse_dt(s):
+    """解析包含日期与可选时间的字符串为本地时间对象。"""
+    if not s:
+        return None
+    s = str(s).strip()
+    for fmt in ("%Y-%m-%d %H:%M", "%Y/%m/%d %H:%M", "%Y.%m.%d %H:%M", "%Y-%m-%d", "%Y/%m/%d", "%Y.%m.%d"):
+        try:
+            return datetime.datetime.strptime(s, fmt)
+        except Exception:
+            pass
+    m = re.search(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2}))?", s)
+    if m:
+        try:
+            hh = int(m.group(4)) if m.group(4) else 0
+            mm = int(m.group(5)) if m.group(5) else 0
+            return datetime.datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), hh, mm)
+        except Exception:
+            pass
+    return None
+
+
+class GitReader:
+    """不依赖外部命令的纯Python轻量级Git版本库解析器。"""
+
+    def __init__(self, root):
+        """初始化Git仓库解析器并确定git目录位置。"""
+        self.root = os.path.abspath(root)
+        self.git_dir = os.path.join(self.root, ".git")
+        if os.path.isfile(self.git_dir):
+            try:
+                txt = read_text_any(self.git_dir).strip()
+                if txt.startswith("gitdir:"):
+                    gd = txt.split(":", 1)[1].strip()
+                    self.git_dir = os.path.normpath(os.path.join(self.root, gd))
+            except Exception:
+                pass
+        self._commit_cache = {}
+        self._pack_idx_cache = {}
+
+    def available(self):
+        """检测当前项目是否存在可读取的HEAD标识。"""
+        return os.path.exists(os.path.join(self.git_dir, "HEAD"))
+
+    def signature(self):
+        """低成本读取关键引用文件的修改时间与大小作为变动签名。"""
+        items = ["HEAD"]
+        h = self._raw_head_content()
+        if h and h.startswith("ref:"):
+            items.append(h.split(":", 1)[1].strip())
+        items.extend(["packed-refs", os.path.join("logs", "HEAD")])
+        sig = []
+        for rel in items:
+            p = os.path.join(self.git_dir, rel)
+            try:
+                st = os.stat(p)
+                sig.append((st.st_mtime_ns, st.st_size))
+            except Exception:
+                sig.append(None)
+        return tuple(sig)
+
+    def _raw_head_content(self):
+        """读取HEAD文件的原始单行文本。"""
+        p = os.path.join(self.git_dir, "HEAD")
+        try:
+            with open(p, "r", encoding="utf-8", errors="ignore") as f:
+                return f.read().strip()
+        except Exception:
+            return None
+
+    def head(self):
+        """解析当前仓库HEAD指向的40位SHA。"""
+        try:
+            txt = self._raw_head_content()
+            if not txt:
+                return None
+            if not txt.startswith("ref:"):
+                sha = txt.split()[0]
+                return sha if len(sha) == 40 else None
+            ref = txt.split(":", 1)[1].strip()
+            ref_path = os.path.join(self.git_dir, ref)
+            if os.path.exists(ref_path):
+                try:
+                    with open(ref_path, "r", encoding="utf-8", errors="ignore") as f:
+                        line = f.read().strip()
+                        if len(line) >= 40:
+                            return line[:40]
+                except Exception:
+                    pass
+            pk = os.path.join(self.git_dir, "packed-refs")
+            if os.path.exists(pk):
+                try:
+                    with open(pk, "r", encoding="utf-8", errors="ignore") as f:
+                        for line in f:
+                            line = line.strip()
+                            if not line or line.startswith("#") or line.startswith("^"):
+                                continue
+                            parts = line.split()
+                            if len(parts) >= 2 and parts[1] == ref:
+                                return parts[0]
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        return None
+
+    def _load_pack_idx(self, idx_path):
+        """按规范解析v2版本的pack索引文件。"""
+        try:
+            st = os.stat(idx_path)
+            cached = self._pack_idx_cache.get(idx_path)
+            if cached and cached[0] == st.st_mtime_ns:
+                return cached[1]
+            with open(idx_path, "rb") as f:
+                header = f.read(8)
+                if len(header) < 8 or header[:4] != b"\xfftOc":
+                    return None
+                ver = struct.unpack(">I", header[4:8])[0]
+                if ver != 2:
+                    return None
+                fanout_raw = f.read(256 * 4)
+                fanout = struct.unpack(">256I", fanout_raw)
+                total = fanout[-1]
+                sha_list_raw = f.read(total * 20)
+                f.read(total * 4)
+                offsets_raw = f.read(total * 4)
+                offsets = struct.unpack(f">{total}I", offsets_raw)
+                large_offsets_raw = f.read()
+                data = {
+                    "total": total,
+                    "fanout": fanout,
+                    "shas": sha_list_raw,
+                    "offsets": offsets,
+                    "large": large_offsets_raw,
+                }
+                self._pack_idx_cache[idx_path] = (st.st_mtime_ns, data)
+                return data
+        except Exception:
+            return None
+
+    def _find_in_pack(self, sha_bytes, pack_dir):
+        """在所有pack包中二分查找指定SHA的对象。"""
+        try:
+            if not os.path.isdir(pack_dir):
+                return None
+            for fname in os.listdir(pack_dir):
+                if not fname.endswith(".idx"):
+                    continue
+                idx_path = os.path.join(pack_dir, fname)
+                pack_path = os.path.join(pack_dir, fname[:-4] + ".pack")
+                if not os.path.exists(pack_path):
+                    continue
+                idx = self._load_pack_idx(idx_path)
+                if not idx or idx["total"] == 0:
+                    continue
+                first_byte = sha_bytes[0]
+                low = 0 if first_byte == 0 else idx["fanout"][first_byte - 1]
+                high = idx["fanout"][first_byte]
+                found_idx = -1
+                shas_blob = idx["shas"]
+                while low < high:
+                    mid = (low + high) // 2
+                    cur = shas_blob[mid * 20 : (mid + 1) * 20]
+                    if cur < sha_bytes:
+                        low = mid + 1
+                    elif cur > sha_bytes:
+                        high = mid
+                    else:
+                        found_idx = mid
+                        break
+                if found_idx < 0:
+                    continue
+                off = idx["offsets"][found_idx]
+                if off & 0x80000000:
+                    loff_idx = off & 0x7FFFFFFF
+                    large_blob = idx["large"]
+                    off = struct.unpack(">Q", large_blob[loff_idx * 8 : (loff_idx + 1) * 8])[0]
+                res = self._read_pack_object(pack_path, off, pack_dir)
+                if res:
+                    return res
+        except Exception:
+            return None
+        return None
+
+    def _read_pack_object(self, pack_path, offset, pack_dir, depth=0):
+        """解析并还原pack中的单条对象数据，支持delta链条重构。"""
+        if depth > 50:
+            return None
+        try:
+            with open(pack_path, "rb") as f:
+                f.seek(offset)
+                b = f.read(1)[0]
+                obj_type = (b >> 4) & 7
+                size = b & 0x0F
+                shift = 4
+                while b & 0x80:
+                    b = f.read(1)[0]
+                    size |= (b & 0x7F) << shift
+                    shift += 7
+                base_info = None
+                if obj_type == 6:
+                    b = f.read(1)[0]
+                    base_offset = b & 0x7F
+                    while b & 0x80:
+                        b = f.read(1)[0]
+                        base_offset = ((base_offset + 1) << 7) | (b & 0x7F)
+                    base_info = ("ofs", offset - base_offset)
+                elif obj_type == 7:
+                    base_info = ("ref", f.read(20))
+                d = zlib.decompressobj()   # [审核 F98] 分块解压，不整包读入
+                _parts = []
+                while not d.eof:
+                    _chunk = f.read(65536)
+                    if not _chunk:
+                        break
+                    _parts.append(d.decompress(_chunk))
+                decomp = b"".join(_parts)
+            type_map = {1: "commit", 2: "tree", 3: "blob", 4: "tag"}
+            if obj_type in type_map:
+                return type_map[obj_type], decomp
+            if obj_type in (6, 7):
+                if base_info[0] == "ofs":
+                    base_res = self._read_pack_object(pack_path, base_info[1], pack_dir, depth + 1)
+                else:
+                    base_res = self._read_object_internal(base_info[1].hex(), pack_dir, depth + 1)
+                if not base_res:
+                    return None
+                real_type, base_data = base_res
+                patched = self._apply_delta(base_data, decomp)
+                return real_type, patched
+        except Exception:
+            return None
+        return None
+
+    def _apply_delta(self, base, delta):
+        """执行Git打包对象的增量补丁还原算法。"""
+        pos = 0
+
+        def read_varint():
+            nonlocal pos
+            res = 0
+            shift = 0
+            while True:
+                b = delta[pos]
+                pos += 1
+                res |= (b & 0x7F) << shift
+                if not (b & 0x80):
+                    break
+                shift += 7
+            return res
+
+        read_varint()
+        read_varint()
+        out = bytearray()
+        dlen = len(delta)
+        while pos < dlen:
+            op = delta[pos]
+            pos += 1
+            if op & 0x80:
+                cp_off = 0
+                cp_size = 0
+                if op & 0x01:
+                    cp_off |= delta[pos]
+                    pos += 1
+                if op & 0x02:
+                    cp_off |= delta[pos] << 8
+                    pos += 1
+                if op & 0x04:
+                    cp_off |= delta[pos] << 16
+                    pos += 1
+                if op & 0x08:
+                    cp_off |= delta[pos] << 24
+                    pos += 1
+                if op & 0x10:
+                    cp_size |= delta[pos]
+                    pos += 1
+                if op & 0x20:
+                    cp_size |= delta[pos] << 8
+                    pos += 1
+                if op & 0x40:
+                    cp_size |= delta[pos] << 16
+                    pos += 1
+                if cp_size == 0:
+                    cp_size = 0x10000
+                out.extend(base[cp_off : cp_off + cp_size])
+            elif op > 0:
+                out.extend(delta[pos : pos + op])
+                pos += op
+        return bytes(out)
+
+    def _read_object_internal(self, sha, pack_dir=None, depth=0):
+        """内部按松散或打包流程读取任意对象二进制。"""
+        if not sha or len(sha) != 40:
+            return None
+        try:
+            loose = os.path.join(self.git_dir, "objects", sha[:2], sha[2:])
+            if os.path.exists(loose):
+                with open(loose, "rb") as f:
+                    raw = zlib.decompress(f.read())
+                null_idx = raw.find(b"\x00")
+                if null_idx > 0:
+                    hdr = raw[:null_idx].decode("ascii", errors="ignore")
+                    t = hdr.split()[0]
+                    return t, raw[null_idx + 1 :]
+        except Exception:
+            pass
+        pdir = pack_dir or os.path.join(self.git_dir, "objects", "pack")
+        try:
+            sha_bytes = bytes.fromhex(sha)
+            return self._find_in_pack(sha_bytes, pdir)
+        except Exception:
+            return None
+
+    def read_object(self, sha):
+        """通过松散文件或pack文件读取对象类型及正文。"""
+        try:
+            return self._read_object_internal(sha)
+        except Exception:
+            return None
+
+    def parse_commit(self, data):
+        """解析提交对象的正文内容，提取树、父节点、作者及提交说明。"""
+        try:
+            txt = data.decode("utf-8", errors="replace")
+            header, _, msg = txt.partition("\n\n")
+            lines = header.splitlines()
+            tree = None
+            parents = []
+            author_name = "未知"
+            t_ms = 0
+            tz = "+0800"
+            for line in lines:
+                if line.startswith("tree "):
+                    tree = line.split()[1]
+                elif line.startswith("parent "):
+                    parents.append(line.split()[1])
+                elif line.startswith("author "):
+                    parts = line.split()
+                    if len(parts) >= 3:
+                        tz = parts[-1]
+                        try:
+                            t_ms = int(parts[-2]) * 1000
+                        except Exception:
+                            t_ms = 0
+                        email_idx = -1
+                        for idx, p in enumerate(parts):
+                            if p.endswith(">"):
+                                email_idx = idx
+                                break
+                        if email_idx >= 1:
+                            author_name = " ".join(parts[1:email_idx])
+                            if author_name.startswith("<"):
+                                author_name = author_name.strip("<>")
+                            author_name = author_name.split("<")[0].strip()
+                        else:
+                            author_name = parts[1]
+            return {
+                "tree": tree,
+                "parents": parents,
+                "author_name": author_name or "未知",
+                "t": t_ms,
+                "tz": tz,
+                "msg": msg.strip(),
+            }
+        except Exception:
+            return None
+
+    def tree_entries(self, sha):
+        """解析树对象获取文件名、文件模式与哈希映射。"""
+        entries = {}
+        if not sha:
+            return entries
+        res = self.read_object(sha)
+        if not res or res[0] != "tree":
+            return entries
+        raw = res[1]
+        i = 0
+        l = len(raw)
+        while i < l:
+            space = raw.find(b" ", i)
+            if space < 0:
+                break
+            mode = raw[i:space].decode("ascii", errors="ignore")
+            null = raw.find(b"\x00", space)
+            if null < 0:
+                break
+            name = raw[space + 1 : null].decode("utf-8", errors="replace")
+            sub_sha = raw[null + 1 : null + 21].hex()
+            entries[name] = (mode, sub_sha)
+            i = null + 21
+        return entries
+
+    def diff_trees(self, a_sha, b_sha, prefix=""):
+        """递归比较两棵Git树对象并生成文件增删改差异列表。"""
+        diffs = []
+
+        def recurse(t_a, t_b, pfx):
+            if len(diffs) >= 300:
+                return
+            ea = self.tree_entries(t_a) if t_a else {}
+            eb = self.tree_entries(t_b) if t_b else {}
+            all_keys = sorted(set(ea.keys()) | set(eb.keys()))
+            for k in all_keys:
+                if len(diffs) >= 300:
+                    break
+                path = f"{pfx}{k}" if not pfx else f"{pfx}/{k}"
+                in_a = k in ea
+                in_b = k in eb
+                if in_a and not in_b:
+                    mode_a, sha_a = ea[k]
+                    if mode_a.startswith("40"):
+                        recurse(sha_a, None, path)
+                    else:
+                        diffs.append({"path": path, "op": "D"})
+                elif not in_a and in_b:
+                    mode_b, sha_b = eb[k]
+                    if mode_b.startswith("40"):
+                        recurse(None, sha_b, path)
+                    else:
+                        diffs.append({"path": path, "op": "A"})
+                else:
+                    mode_a, sha_a = ea[k]
+                    mode_b, sha_b = eb[k]
+                    is_dir_a = mode_a.startswith("40")
+                    is_dir_b = mode_b.startswith("40")
+                    if is_dir_a and is_dir_b:
+                        if sha_a != sha_b:
+                            recurse(sha_a, sha_b, path)
+                    elif not is_dir_a and not is_dir_b:
+                        if sha_a != sha_b:
+                            diffs.append({"path": path, "op": "M"})
+                    else:
+                        if is_dir_a:
+                            recurse(sha_a, None, path)
+                        else:
+                            diffs.append({"path": path, "op": "D"})
+                        if is_dir_b:
+                            recurse(None, sha_b, path)
+                        else:
+                            diffs.append({"path": path, "op": "A"})
+
+        recurse(a_sha, b_sha, prefix)
+        diffs.sort(key=lambda x: x["path"])
+        return diffs[:300]
+
+    def _fallback_git_cli(self, limit):
+        """调用本地命令行Git程序降级提取提交记录。"""
+        if not shutil.which("git"):
+            return None
+        cmd = [
+            "git",
+            "-C",
+            self.root,
+            "log",
+            f"-n{limit}",
+            "--name-status",
+            "--pretty=format:%H%x1f%P%x1f%an%x1f%at%x1f%s%x1e",
+        ]
+        kw = {"timeout": 5, "encoding": "utf-8", "errors": "replace", "capture_output": True}
+        if os.name == "nt":
+            kw["creationflags"] = 0x08000000
+        try:
+            res = subprocess.run(cmd, **kw)
+            if res.returncode != 0:
+                return None
+            out = res.stdout
+            items = []
+            records = [r for r in out.split("\x1e") if r.strip()]
+            for rec in records:
+                parts = rec.strip().split("\x1f")
+                if len(parts) < 5:
+                    continue
+                sha = parts[0].strip()
+                parents = parts[1].strip().split() if parts[1].strip() else []
+                author = parts[2].strip()
+                t = int(parts[3].strip()) * 1000 if parts[3].strip().isdigit() else 0
+                rest = parts[4]
+                lines = rest.splitlines()
+                msg = lines[0].strip() if lines else ""
+                files = []
+                for fl in lines[1:]:
+                    fl = fl.strip()
+                    if not fl:
+                        continue
+                    segs = fl.split("\t")
+                    if len(segs) >= 2:
+                        op_raw = segs[0][0]
+                        op = "A" if op_raw == "A" else ("D" if op_raw == "D" else "M")
+                        files.append({"path": segs[-1].replace("\\", "/"), "op": op})
+                files.sort(key=lambda x: x["path"])
+                items.append({
+                    "sha": sha,
+                    "short": sha[:7],
+                    "msg": msg[:200],
+                    "author": author,
+                    "t": t,
+                    "parents": parents,
+                    "files": files[:300],
+                })
+            return items
+        except Exception:
+            return None
+
+    def _fallback_logs_head(self, limit):
+        """从Git的logs/HEAD引用日志中提取提交历史作为兜底手段。"""
+        p = os.path.join(self.git_dir, "logs", "HEAD")
+        if not os.path.exists(p):
+            return []
+        try:
+            txt = read_text_any(p)
+            lines = [l for l in txt.splitlines() if l.strip()]
+            items = []
+            for line in reversed(lines):
+                if len(items) >= limit:
+                    break
+                hpart, _, msgpart = line.partition("\t")
+                tokens = hpart.split()
+                if len(tokens) < 6:
+                    continue
+                new_sha = tokens[1]
+                t = int(tokens[4]) * 1000 if tokens[4].isdigit() else 0
+                name = tokens[2]
+                msg = msgpart.strip()
+                for prefix in ("commit (initial): ", "commit: "):
+                    if msg.startswith(prefix):
+                        msg = msg[len(prefix) :]
+                        break
+                items.append({
+                    "sha": new_sha,
+                    "short": new_sha[:7],
+                    "msg": msg.splitlines()[0][:200] if msg else "",
+                    "author": name,
+                    "t": t,
+                    "parents": [tokens[0]] if tokens[0] != "0000000000000000000000000000000000000000" else [],
+                    "files": [],
+                })
+            return items
+        except Exception:
+            return []
+
+    def log(self, limit=200):
+        """按首父提交链读取版本历史，支持缓存与多级容灾降级。"""
+        cur = self.head()
+        if not cur:
+            return []
+        res_list = []
+        visited = set()
+        ptr = cur
+        pure_ok = True
+        while ptr and len(res_list) < limit and ptr not in visited:
+            visited.add(ptr)
+            if ptr in self._commit_cache:
+                c_item = self._commit_cache[ptr]
+                res_list.append(c_item)
+                parents = c_item.get("parents", [])
+                ptr = parents[0] if parents else None
+                continue
+            obj = self.read_object(ptr)
+            if not obj or obj[0] != "commit":
+                pure_ok = False
+                break
+            info = self.parse_commit(obj[1])
+            if not info:
+                pure_ok = False
+                break
+            parent_sha = info["parents"][0] if info["parents"] else None
+            p_tree = None
+            if parent_sha:
+                p_obj = self.read_object(parent_sha)
+                if p_obj and p_obj[0] == "commit":
+                    p_info = self.parse_commit(p_obj[1])
+                    if p_info:
+                        p_tree = p_info["tree"]
+            diffs = self.diff_trees(p_tree, info["tree"])
+            first_line = info["msg"].splitlines()[0] if info["msg"] else ""
+            item = {
+                "sha": ptr,
+                "short": ptr[:7],
+                "msg": first_line[:200],
+                "author": info["author_name"],
+                "t": info["t"],
+                "parents": info["parents"],
+                "files": diffs,
+            }
+            self._commit_cache[ptr] = item
+            res_list.append(item)
+            ptr = parent_sha
+        if pure_ok and res_list:
+            return res_list
+        fb = self._fallback_git_cli(limit)
+        if fb is not None:
+            return fb
+        return self._fallback_logs_head(limit)
+
+    def new_since(self, old_head):
+        """获取自旧HEAD以来产生的新提交，按时间先后顺序排列。"""
+        cur = self.head()
+        if not cur or cur == old_head:
+            return []
+        commits = self.log(limit=200)
+        news = []
+        for c in commits:
+            if c["sha"] == old_head:
+                break
+            news.append(c)
+        news.reverse()
+        return news
+
+
+def _parse_md_tables(text):
+    """解析Markdown文本中全部标准的管道线表格数据。"""
+    tables = []
+    lines = text.splitlines()
+    i = 0
+    l = len(lines)
+    while i < l:
+        line = lines[i].strip()
+        if line.startswith("|") and line.endswith("|"):
+            blk = []
+            start_line = i + 1
+            while i < l and lines[i].strip().startswith("|") and lines[i].strip().endswith("|"):
+                blk.append(lines[i].strip())
+                i += 1
+            if len(blk) >= 2:
+                hdr_cells = [re.sub(r"(?i)<br\s*/?>", " ", c).strip() for c in blk[0].strip("|").split("|")]
+                sepl_line = blk[1].strip("|")
+                is_sep = bool(re.match(r"^[\s|\-:]+$", sepl_line))
+                if is_sep:
+                    rows = []
+                    for r_idx, r_str in enumerate(blk[2:]):
+                        cells = [re.sub(r"(?i)<br\s*/?>", " ", c).strip() for c in r_str.strip("|").split("|")]
+                        if any(c for c in cells):
+                            row_dict = {
+                                hdr_cells[ci]: cells[ci] if ci < len(cells) else ""
+                                for ci in range(len(hdr_cells))
+                            }
+                            row_dict["__line__"] = start_line + 2 + r_idx
+                            rows.append(row_dict)
+                    tables.append({"header": hdr_cells, "rows": rows, "line": start_line})
+        else:
+            i += 1
+    return tables
+
+
+def live_compute(root, files_index, today=None, now_ms=None):
+    """依据全量真实文件索引重算项目进度、关口、任务及全量卡点。"""
+    if today is None:
+        today = live_today()
+    if now_ms is None:
+        now_ms = live_now_ms()
+
+    doc_reg_rows = []
+    task_rows = []
+    gate_rows = []
+    map_rows = []
+    try:
+        doc_reg_rows = read_csv_rows(os.path.join(root, "_登记", "文档登记.csv"))
+    except Exception:
+        pass
+    try:
+        task_rows = read_csv_rows(os.path.join(root, "_登记", "任务.csv"))
+    except Exception:
+        pass
+    try:
+        gate_rows = read_csv_rows(os.path.join(root, "_登记", "关口.csv"))
+    except Exception:
+        pass
+    try:
+        map_rows = read_csv_rows(os.path.join(root, "_登记", "映射.csv"))
+    except Exception:
+        pass
+
+    reg_doc_set = set()
+    client_docs = set()
+    doc_meta = {}
+    for r in doc_reg_rows:
+        did = r.get("编号", "").strip()
+        if not did:
+            continue
+        reg_doc_set.add(did)
+        is_client = r.get("对客户", "是").strip() != "否"
+        if is_client:
+            client_docs.add(did)
+        doc_meta[did] = {
+            "name": r.get("名称", "").strip(),
+            "stage": r.get("阶段", "").strip(),
+            "client": is_client,
+            "out": r.get("包外已出", "否").strip() == "是",
+        }
+
+    doc_of = {}
+    doc_files = {did: [] for did in reg_doc_set}
+    for relpath in sorted(files_index.keys()):
+        fname = os.path.basename(relpath)
+        m = LIVE_ID_RE.search(fname)
+        found_id = None
+        if m and m.group(1) in reg_doc_set:
+            found_id = m.group(1)
+        else:
+            norm_rel = relpath.replace("\\", "/")
+            for mr in map_rows:
+                frag = mr.get("路径片段", "").strip()
+                mid = mr.get("编号", "").strip()
+                if frag and frag in norm_rel and mid in reg_doc_set:
+                    found_id = mid
+                    break
+        doc_of[relpath] = found_id
+        if found_id:
+            doc_files.setdefault(found_id, []).append(relpath)
+
+    progress_made = 0
+    progress_total = len(doc_reg_rows)
+    by_stage = {}
+    docs_list = []
+    for r in doc_reg_rows:
+        did = r.get("编号", "").strip()
+        if not did:
+            continue
+        meta = {"name": r.get("名称", "").strip(), "stage": r.get("阶段", "").strip(), "client": r.get("对客户", "是").strip() != "否", "out": r.get("包外已出", "否").strip() == "是"}   # [审核 F103] 逐行
+        has_file = did != "··" and len(doc_files.get(did, [])) > 0
+        is_out = meta.get("out", False)
+        made = has_file or is_out
+        if made:
+            progress_made += 1
+        stg = meta.get("stage", "")
+        if stg:
+            if stg not in by_stage:
+                by_stage[stg] = {"made": 0, "total": 0}
+            by_stage[stg]["total"] += 1
+            if made:
+                by_stage[stg]["made"] += 1
+        docs_list.append({
+            "id": did,
+            "name": meta.get("name", ""),
+            "stage": stg,
+            "made": made,
+            "file": has_file,
+            "client": meta.get("client", True),
+        })
+
+    issues = {"total": 0, "open": 0, "closed": 0, "high_open": 0, "by_file": {}}
+    issue_high_open_files = {}
+
+    def parse_issues():
+        for relpath in files_index:
+            fname = os.path.basename(relpath)
+            is_review = fname.startswith("review_") and fname.endswith(".md")
+            is_issue_list = fname == "问题清单.md"
+            if not (is_review or is_issue_list):
+                continue
+            full_path = os.path.join(root, relpath)
+            txt = read_text_any(full_path)
+            if not txt.strip():
+                continue
+            tables = _parse_md_tables(txt)
+            for tbl in tables:
+                hdr = tbl["header"]
+                if is_review:
+                    has_sev = any("严重度" in h for h in hdr)
+                    has_close = any("关闭确认" in h for h in hdr)
+                    if not (has_sev and has_close):
+                        continue
+                    sev_col = next(h for h in hdr if "严重度" in h)
+                    cls_col = next(h for h in hdr if "关闭确认" in h)
+                    for row in tbl["rows"]:
+                        issues["total"] += 1
+                        s_val = row.get(sev_col, "").lower()
+                        c_val = row.get(cls_col, "")
+                        sev = "mid"
+                        if any(x in s_val for x in ("严重", "高", "阻断", "critical", "high")):
+                            sev = "high"
+                        elif any(x in s_val for x in ("建议", "低", "low")):
+                            sev = "low"
+                        closed = any(x in c_val for x in ("关闭", "已改", "已采用", "已在")) and ("未关闭" not in c_val)
+                        if closed:
+                            issues["closed"] += 1
+                        else:
+                            if sev != "low":
+                                issues["open"] += 1
+                            if sev == "high":
+                                issues["high_open"] += 1
+                                issue_high_open_files[relpath] = issue_high_open_files.get(relpath, 0) + 1
+                        f_entry = issues["by_file"].setdefault(relpath, {"total": 0, "open": 0, "high_open": 0})
+                        f_entry["total"] += 1
+                        if not closed and sev != "low":
+                            f_entry["open"] += 1
+                        if not closed and sev == "high":
+                            f_entry["high_open"] += 1
+                elif is_issue_list:
+                    has_q = any("问题" in h for h in hdr)
+                    has_st = any("状态" in h for h in hdr)
+                    if not (has_q and has_st):
+                        continue
+                    st_col = next(h for h in reversed(hdr) if "状态" in h)
+                    sev_col = next((h for h in hdr if "严重度" in h), None)
+                    for row in tbl["rows"]:
+                        q_val = row.get(hdr[0], "").strip()
+                        if not q_val:
+                            continue
+                        issues["total"] += 1
+                        if sev_col:
+                            s_val = row.get(sev_col, "").lower()
+                            sev = "mid"
+                            if any(x in s_val for x in ("严重", "高", "阻断", "critical", "high")):
+                                sev = "high"
+                            elif any(x in s_val for x in ("建议", "低", "low")):
+                                sev = "low"
+                        else:
+                            row_txt = " ".join(v for v in row.values() if isinstance(v, str))   # [审核 F120]
+                            sev = "high" if "【高】" in row_txt else "mid"
+                        c_val = row.get(st_col, "").strip()
+                        closed = any(x in c_val for x in ("关闭", "已决", "已采纳", "已有控制", "已在", "已改", "已完成", "关（", "模拟关"))   # [审核 F100]
+                        if not closed and c_val.startswith("关"):
+                            closed = True
+                        if closed:
+                            issues["closed"] += 1
+                        else:
+                            if sev != "low":
+                                issues["open"] += 1
+                            if sev == "high":
+                                issues["high_open"] += 1
+                                issue_high_open_files[relpath] = issue_high_open_files.get(relpath, 0) + 1
+                        f_entry = issues["by_file"].setdefault(relpath, {"total": 0, "open": 0, "high_open": 0})
+                        f_entry["total"] += 1
+                        if not closed and sev != "low":
+                            f_entry["open"] += 1
+                        if not closed and sev == "high":
+                            f_entry["high_open"] += 1
+
+    try:
+        parse_issues()
+    except Exception:
+        pass
+
+    made_doc_set = {d["id"] for d in docs_list if d["made"]}
+    gates_list = []
+    try:
+        for gr in gate_rows:
+            gid = gr.get("关口", "").strip()
+            gstg = gr.get("阶段", "").strip()
+            gst = gr.get("状态", "").strip()
+            gdt_s = gr.get("评审日期", "").strip()
+            req_s = gr.get("必需材料", "").strip()
+            req_ids = [x.strip() for x in re.split(r"[、;；,\s]+", req_s) if x.strip()]
+            missing = [x for x in req_ids if x not in made_doc_set]
+            gates_list.append({
+                "id": gid,
+                "stage": gstg,
+                "status": gst,
+                "date": gdt_s,
+                "required": req_ids,
+                "missing": missing,
+            })
+    except Exception:
+        pass
+
+    tasks_list = []
+    try:
+        for idx, tr in enumerate(task_rows):
+            tid = tr.get("编号", f"T{idx+1}").strip()
+            t_idx = idx
+            m_tid = re.search(r"\d+", tid)
+            if m_tid:
+                t_idx = int(m_tid.group(0)) - 1
+            title = tr.get("任务", "").strip()
+            owner = tr.get("负责", "").strip()
+            start = tr.get("开始", "").strip()
+            end = tr.get("结束", "").strip()
+            status = tr.get("状态", "").strip()
+            end_date = parse_date(end)
+            overdue_days = 0
+            if end_date and end_date < today:
+                if status not in ("完成", "已完成", "done"):
+                    overdue_days = (today - end_date).days
+            tasks_list.append({
+                "id": tid,
+                "idx": t_idx,
+                "title": title,
+                "owner": owner,
+                "start": start,
+                "end": end,
+                "status": status,
+                "overdue_days": overdue_days,
+            })
+    except Exception:
+        pass
+
+    alerts = []
+    try:
+        for t in tasks_list:
+            if t["overdue_days"] > 0:
+                end_str = t["end"]
+                end_d = parse_date(end_str)
+                mmdd = end_d.strftime("%m-%d") if end_d else end_str
+                alerts.append({
+                    "id": f"B1:{t['id']}",
+                    "rule": "B1",
+                    "rule_name": "任务超期",
+                    "level": "red",
+                    "title": f"{t['id']} {t['title']} 超期 {t['overdue_days']} 天（结束 {mmdd}）",
+                    "src": "_登记/任务.csv",
+                    "line": None,
+                    "since": None,
+                    "targets": [{"k": "sc", "key": t["idx"]}],
+                })
+    except Exception:
+        pass
+
+    try:
+        for g in gates_list:
+            if g["status"] == "待评审" and g["missing"] and g["date"]:
+                g_date = parse_date(g["date"])
+                if g_date and g_date <= (today + datetime.timedelta(days=3)):
+                    mmdd = g_date.strftime("%m-%d")
+                    miss_str = "、".join(g["missing"])
+                    tgts = [{"k": "g", "key": g["stage"]}]
+                    for m_id in g["missing"]:
+                        tgts.append({"k": "doc", "key": m_id})
+                    alerts.append({
+                        "id": f"B2:{g['id']}",
+                        "rule": "B2",
+                        "rule_name": "关口缺材料",
+                        "level": "red",
+                        "title": f"{g['id']} 评审 {mmdd} 缺材料：{miss_str}",
+                        "src": "_登记/关口.csv",
+                        "line": None,
+                        "since": None,
+                        "targets": tgts,
+                    })
+    except Exception:
+        pass
+
+    try:
+        for relpath in files_index:
+            fname = os.path.basename(relpath)
+            if not (fname.startswith("review_") and fname.endswith(".md")):
+                continue
+            full_p = os.path.join(root, relpath)
+            txt = read_text_any(full_p)
+            lines = txt.splitlines()
+            conclusion_lines = []
+            in_conclusion = False
+            for line in lines:
+                if line.startswith("##") and "结论" in line:
+                    in_conclusion = True
+                    conclusion_lines.append(line)
+                    continue
+                if in_conclusion:
+                    if line.startswith("## "):
+                        break
+                    conclusion_lines.append(line)
+            concl_txt = "\n".join(conclusion_lines)
+            checked = bool(re.search(r"[☑■✓✔]|\[[xX]\]", concl_txt))
+            if conclusion_lines and not checked:   # [审核 F101] 必须有结论小节
+                sub_dt = None
+                m_sub = re.search(r"提交(?:时间)?\s*[:：]\s*(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:\s+\d{1,2}:\d{1,2})?)", txt)
+                if m_sub:
+                    sub_dt = parse_dt(m_sub.group(1))
+                if not sub_dt:
+                    mtime_ns = files_index[relpath][0]
+                    sub_dt = datetime.datetime.fromtimestamp(mtime_ns / 1e9)
+                hours = int((now_ms - sub_dt.timestamp() * 1000) / (3600 * 1000))
+                if hours > 24:
+                    doc_id = doc_of.get(relpath) or "QA-01"   # [审核 F111]
+                    alerts.append({
+                        "id": f"B3:{relpath}",
+                        "rule": "B3",
+                        "rule_name": "人审超24小时",
+                        "level": "red",
+                        "title": f"人审单 {fname} 待审 {hours} 小时",
+                        "src": relpath,
+                        "line": None,
+                        "since": int(sub_dt.timestamp() * 1000),
+                        "targets": [{"k": "doc", "key": doc_id}],
+                    })
+    except Exception:
+        pass
+
+    try:
+        for relpath, cnt in issue_high_open_files.items():
+            fname = os.path.basename(relpath)
+            prefix_title = fname if fname != "问题清单.md" else "问题清单"
+            if prefix_title.endswith(".md"):
+                prefix_title = prefix_title[:-3]
+            doc_id = doc_of.get(relpath) or ("QA-01" if fname.startswith("review_") else None)   # [审核 F111]
+            alerts.append({
+                "id": f"B4:{relpath}",
+                "rule": "B4",
+                "rule_name": "高严重度未关闭",
+                "level": "red",
+                "title": f"{prefix_title}：高严重度问题 {cnt} 条未关闭",
+                "src": relpath,
+                "line": None,
+                "since": None,
+                "targets": [{"k": "doc", "key": doc_id}] if doc_id else [],
+            })
+    except Exception:
+        pass
+
+    return {
+        "progress": {"made": progress_made, "total": progress_total, "by_stage": by_stage, "docs": docs_list},
+        "issues": issues,
+        "gates": gates_list,
+        "tasks": tasks_list,
+        "alerts": alerts,
+        "alerts_n": len(alerts),
+        "doc_of": doc_of,
+        "client_docs": client_docs,
+    }
+
+
+def live_filter_alert(a, client_docs, mode):
+    """根据访问权限模式对单个卡点信息的标题及路径进行脱敏过滤。"""
+    if mode != "client":
+        return dict(a)
+    filtered = dict(a)
+    has_internal = False
+    for t in a.get("targets", []):
+        if t.get("k") == "doc" and t.get("key") not in client_docs:
+            has_internal = True
+            break
+    if has_internal:
+        filtered["title"] = "内部材料卡点"
+        filtered["src"] = "内部文件"
+    else:
+        if not live_safe(filtered.get("title", "")):
+            filtered["title"] = "（卡点详情已隐藏）"
+        if not live_safe(filtered.get("src", "")):
+            filtered["src"] = "未登记文件"
+    return filtered
+
+
+def live_filter_state(state_raw, mode):
+    """过滤项目汇总状态字典，抹去服务端私有数据并按需隐藏内部资料。"""
+    st = {
+        "progress": {
+            "made": state_raw["progress"]["made"],
+            "total": state_raw["progress"]["total"],
+            "by_stage": dict(state_raw["progress"]["by_stage"]),
+            "docs": [],
+        },
+        "issues": {
+            "total": state_raw["issues"]["total"],
+            "open": state_raw["issues"]["open"],
+            "closed": state_raw["issues"]["closed"],
+            "high_open": state_raw["issues"]["high_open"],
+            "by_file": {},
+        },
+        "gates": [dict(g) for g in state_raw.get("gates", [])],
+        "tasks": [dict(t) for t in state_raw.get("tasks", [])],
+        "alerts_n": state_raw.get("alerts_n", 0),
+    }
+    client_docs = state_raw.get("client_docs", set())
+    for d in state_raw["progress"]["docs"]:
+        item = dict(d)
+        if mode == "client" and not item.get("client", True):
+            item["id"] = "··"
+            item["name"] = "内部文件"
+        st["progress"]["docs"].append(item)
+    doc_of = state_raw.get("doc_of", {})
+    for path, val in state_raw["issues"]["by_file"].items():
+        k = path
+        if mode == "client":
+            did = doc_of.get(path)
+            if did and did not in client_docs:
+                k = "内部文件"
+            elif not did:
+                fname = os.path.basename(path)
+                k = fname if live_safe(fname) else "未登记文件"
+        st["issues"]["by_file"][k] = dict(val)
+    return st
+
+
+def live_filter_file_event(ev, state_raw, mode):
+    """过滤文件变更事件信息，对非客户公开文档屏蔽路径与登记名称。"""
+    res = dict(ev)
+    if mode != "client":
+        return res
+    did = ev.get("doc")
+    client_docs = state_raw.get("client_docs", set())
+    if did:
+        if did not in client_docs:
+            res["path"] = "内部文件"
+            res["doc"] = "··"
+            res["name"] = "内部文件"
+    else:
+        fname = os.path.basename(ev.get("path", ""))
+        res["path"] = fname if live_safe(fname) else "未登记文件"
+        res["doc"] = None
+        res["name"] = None
+    return res
+
+
+def live_filter_commit(c, state_raw, mode):
+    """脱敏提交信息中的作者名称、提交说明及所涉及的内部文档文件。"""
+    if not c:
+        return None
+    res = dict(c)
+    if mode != "client":
+        return res
+    author = res.get("author", "")
+    if author:
+        res["author"] = "模拟" if "模拟" in author else (author[0] + "*" if len(author) > 0 else "*")
+    msg = res.get("msg", "")
+    if not live_safe(msg):
+        res["msg"] = "（提交说明已隐藏）"
+    mod_files = []
+    client_docs = state_raw.get("client_docs", set())
+    doc_of = state_raw.get("doc_of", {})
+    for f in res.get("files", []):
+        mf = dict(f)
+        p = mf.get("path", "")
+        did = mf.get("doc") or doc_of.get(p)
+        if did:
+            if did not in client_docs:
+                mf["path"] = "内部文件"
+                mf["doc"] = "··"
+            else:
+                mf["doc"] = did
+        else:
+            fname = os.path.basename(p)
+            mf["path"] = fname if live_safe(fname) else "未登记文件"
+            mf["doc"] = None
+        mod_files.append(mf)
+    res["files"] = mod_files
+    return res
+
+
+class LiveHub:
+    """项目文件夹监听、提交扫描、规则计算与事件广播核心控制器。"""
+
+    def __init__(self, root, interval=1.0):
+        """初始化项目监听中心及其后台监控线程所需的状态队列。"""
+        self.root = os.path.abspath(root)
+        self.interval = max(0.2, float(interval))
+        self.watching = os.path.isdir(self.root)
+        self.git = GitReader(self.root)
+        self.state_raw = {}
+        self.commits = []
+        self.journal = deque(maxlen=500)
+        self.subscribers = set()
+        self._lock = threading.Lock()
+        self._stop_event = threading.Event()
+        self._thread = None
+        self._files_snapshot = {}
+        self._git_sig = None
+        self._head_sha = None
+        self._last_state_cmp = None
+        self._last_alert_ids = None
+
+    def start(self):
+        """启动后台守护监控轮询线程。"""
+        if self._thread and self._thread.is_alive():
+            return
+        self._stop_event.clear()
+        self._thread = threading.Thread(target=self._run_loop, daemon=True, name="LiveHubWorker")
+        self._thread.start()
+
+    def stop(self):
+        """通知并停止后台监控轮询线程。"""
+        self._stop_event.set()
+
+    def _broadcast(self, raw_ev):
+        """向所有事件队列推入最新原始事件，满溢时丢弃旧事件。"""
+        with self._lock:
+            self.journal.append(raw_ev)
+            subs = list(self.subscribers)
+        for q in subs:
+            try:
+                q.put_nowait(raw_ev)
+            except queue.Full:
+                try:
+                    q.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    q.put_nowait(raw_ev)
+                except Exception:
+                    pass
+
+    def subscribe(self):
+        """为客户端创建并注册新的事件流队列。"""
+        q = queue.Queue(maxsize=1000)
+        with self._lock:
+            self.subscribers.add(q)
+        return q
+
+    def unsubscribe(self, q):
+        """注销不再消费的客户端事件流队列。"""
+        with self._lock:
+            self.subscribers.discard(q)
+
+    def _scan_files(self):
+        """扫描项目根目录下的所有真实文件及其时间戳与大小索引。"""
+        if not os.path.isdir(self.root):
+            return {}
+        idx = {}
+        count = 0
+        for dirpath, dirnames, filenames in os.walk(self.root, topdown=True):
+            rel_dir = os.path.relpath(dirpath, self.root).replace("\\", "/")
+            if rel_dir == ".":
+                rel_dir = ""
+            dirnames[:] = [
+                d for d in dirnames
+                if not live_ignored(f"{rel_dir}/{d}" if rel_dir else d)
+            ]
+            for fn in filenames:
+                rel_file = f"{rel_dir}/{fn}" if rel_dir else fn
+                if live_ignored(rel_file):
+                    continue
+                full_path = os.path.join(dirpath, fn)
+                try:
+                    st = os.stat(full_path)
+                    idx[rel_file] = (st.st_mtime_ns, st.st_size)
+                    count += 1
+                    if count >= 5000:
+                        return idx
+                except Exception:
+                    continue
+        return idx
+
+    def _run_loop(self):
+        """后台轮询主循环，按固定间隔检测文件与Git变动。"""
+        first_round = True
+        while not self._stop_event.is_set():
+            t0 = time.time()
+            try:
+                self.watching = os.path.isdir(self.root)
+                if not self.watching:
+                    time.sleep(self.interval)
+                    continue
+
+                cur_files = self._scan_files()
+                file_events = []
+                if first_round:
+                    self._files_snapshot = cur_files
+                    self._git_sig = self.git.signature()
+                    self._head_sha = self.git.head()
+                    self.commits = self.git.log(60)
+                    self.state_raw = live_compute(self.root, cur_files)
+                    self._last_state_cmp = json.dumps(
+                        live_filter_state(self.state_raw, "full"), sort_keys=True
+                    )
+                    self._last_alert_ids = {a["id"] for a in self.state_raw.get("alerts", [])}
+                    first_round = False
+                else:
+                    old_files = self._files_snapshot
+                    for p, (mt, sz) in cur_files.items():
+                        if p not in old_files:
+                            file_events.append(("add", p, sz))
+                        elif old_files[p] != (mt, sz):
+                            file_events.append(("mod", p, sz))
+                    for p in old_files:
+                        if p not in cur_files:
+                            file_events.append(("del", p, 0))
+                    self._files_snapshot = cur_files
+                    _old_state = self.state_raw   # [审核 F99] 先重算，新增/修改用新映射，删除用旧映射
+                    if file_events:
+                        self.state_raw = live_compute(self.root, cur_files)
+
+                    for op, p, sz in file_events:
+                        _st = _old_state if op == "del" else self.state_raw
+                        doc_id = _st.get("doc_of", {}).get(p)
+                        meta = None
+                        stage = None
+                        if doc_id:
+                            for d in _st.get("progress", {}).get("docs", []):
+                                if d["id"] == doc_id:
+                                    meta = d.get("name")
+                                    stage = d.get("stage")
+                                    break
+                        fev = {
+                            "type": "file",
+                            "op": op,
+                            "path": p,
+                            "doc": doc_id,
+                            "name": meta,
+                            "stage": stage,
+                            "size": sz,
+                            "t": live_now_ms(),
+                        }
+                        self._broadcast(fev)
+
+                    sig = self.git.signature()
+                    new_commits_events = []
+                    if sig != self._git_sig:
+                        self._git_sig = sig
+                        cur_head = self.git.head()
+                        if cur_head != self._head_sha:
+                            news = self.git.new_since(self._head_sha)
+                            self._head_sha = cur_head
+                            self.commits = self.git.log(60)
+                            for c in news:
+                                cev = dict(c)
+                                cev["type"] = "commit"
+                                cev["live"] = True
+                                new_commits_events.append(cev)
+                                self._broadcast(cev)
+
+                    if file_events or new_commits_events or time.time() - getattr(self, "_last_full", 0) >= 30:   # [审核 F102] 时间型规则定期重算
+                        self._last_full = time.time()
+                        self.state_raw = live_compute(self.root, self._files_snapshot)
+                        cur_state_json = json.dumps(
+                            live_filter_state(self.state_raw, "full"), sort_keys=True
+                        )
+                        if cur_state_json != self._last_state_cmp:
+                            self._last_state_cmp = cur_state_json
+                            self._broadcast({"type": "state", "t": live_now_ms()})
+                        cur_alerts = self.state_raw.get("alerts", [])
+                        cur_alert_ids = {a["id"] for a in cur_alerts}
+                        if cur_alert_ids != self._last_alert_ids:
+                            added = list(cur_alert_ids - self._last_alert_ids)
+                            cleared = list(self._last_alert_ids - cur_alert_ids)
+                            self._last_alert_ids = cur_alert_ids
+                            self._broadcast({
+                                "type": "alerts",
+                                "t": live_now_ms(),
+                                "added": added,
+                                "cleared": cleared,
+                            })
+            except Exception:
+                pass
+            elapsed = time.time() - t0
+            rem = self.interval - elapsed
+            if rem > 0:
+                time.sleep(rem)
+
+    def snapshot(self, mode):
+        """生成与当前权限模式对应的全套看板数据快照。"""
+        if not self.state_raw:
+            self._files_snapshot = self._scan_files()
+            self.state_raw = live_compute(self.root, self._files_snapshot)
+            self.commits = self.git.log(60)
+        filtered_state = live_filter_state(self.state_raw, mode)
+        client_docs = self.state_raw.get("client_docs", set())
+        filtered_alerts = [live_filter_alert(a, client_docs, mode) for a in self.state_raw.get("alerts", [])]
+        filtered_commits = [live_filter_commit(c, self.state_raw, mode) for c in self.commits[:60]]
+        recent_events = []
+        with self._lock:
+            for ev in reversed(self.journal):
+                if ev.get("type") == "file":
+                    recent_events.append(live_filter_file_event(ev, self.state_raw, mode))
+                    if len(recent_events) >= 50:
+                        break
+        return {
+            "ok": True,
+            "watching": self.watching,
+            "root": os.path.basename(self.root.rstrip("\\/")) or "project",
+            "git": self.git.available(),
+            "today": live_today().strftime("%Y-%m-%d"),
+            "state": filtered_state,
+            "commits": filtered_commits,
+            "alerts": filtered_alerts,
+            "recent": recent_events,
+        }
+
+    def filter_event(self, ev, mode):
+        """将内部原始流事件格式化脱敏为可下发给前端的标准事件。"""
+        ev_type = ev.get("type")
+        if ev_type == "file":
+            return live_filter_file_event(ev, self.state_raw, mode)
+        elif ev_type == "commit":
+            return live_filter_commit(ev, self.state_raw, mode)
+        elif ev_type == "state":
+            return {"type": "state", "t": ev.get("t", live_now_ms()), "state": live_filter_state(self.state_raw, mode)}
+        elif ev_type == "alerts":
+            client_docs = self.state_raw.get("client_docs", set())
+            cur_alerts = [live_filter_alert(a, client_docs, mode) for a in self.state_raw.get("alerts", [])]
+            return {
+                "type": "alerts",
+                "t": ev.get("t", live_now_ms()),
+                "alerts": cur_alerts,
+                "added": ev.get("added", []),
+                "cleared": ev.get("cleared", []),
+            }
+        elif ev_type == "ping":
+            return {"type": "ping", "t": ev.get("t", live_now_ms())}
+        return ev
+
+    def alert(self, aid):
+        """按标识查找原始未脱敏卡点详情对象。"""
+        for a in self.state_raw.get("alerts", []):
+            if a["id"] == aid:
+                return a
+        return None
+
+    def brief_state(self):
+        """读取最近一次简报生成时的历史快照基线数据。"""
+        p = os.path.join(self.root, ".workbench", "brief.json")
+        if not os.path.exists(p):
+            return None
+        try:
+            return json.loads(read_text_any(p))
+        except Exception:
+            return None
+
+    def save_brief_state(self, t_ms):
+        """将当前项目进展与卡点基准安全保存至工作区目录。"""
+        wb_dir = os.path.join(self.root, ".workbench")
+        os.makedirs(wb_dir, exist_ok=True)
+        cur_p = self.state_raw.get("progress", {})
+        cur_iss = self.state_raw.get("issues", {})
+        data = {
+            "t": t_ms,
+            "progress": {"made": cur_p.get("made", 0), "total": cur_p.get("total", 0)},
+            "issues": {
+                "total": cur_iss.get("total", 0),
+                "open": cur_iss.get("open", 0),
+                "high_open": cur_iss.get("high_open", 0),
+            },
+            "alerts": [a["id"] for a in self.state_raw.get("alerts", [])],
+            "head": self.git.head(),
+        }
+        tmp_p = os.path.join(wb_dir, f"brief.{t_ms}.tmp")
+        target_p = os.path.join(wb_dir, "brief.json")
+        try:
+            with open(tmp_p, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            os.replace(tmp_p, target_p)
+        except Exception:
+            try:
+                if os.path.exists(tmp_p):
+                    os.remove(tmp_p)
+            except Exception:
+                pass
+
+    def facts_since(self, since_ms, mode):
+        """提取自指定时间戳以来所有经过权限过滤的真实改动事实列表。"""
+        now = live_now_ms()
+        if since_ms is None:
+            since_ms = now - 24 * 3600 * 1000
+        bs = self.brief_state()
+        journal_events = []
+        seen_paths = set()
+        with self._lock:
+            for ev in reversed(self.journal):
+                if ev.get("type") == "file" and ev.get("t", 0) >= since_ms:
+                    p = ev.get("path")
+                    if p not in seen_paths:
+                        seen_paths.add(p)
+                        fev = live_filter_file_event(ev, self.state_raw, mode)
+                        journal_events.append({
+                            "op": fev["op"],
+                            "path": fev["path"],
+                            "doc": fev["doc"],
+                            "name": fev["name"],
+                            "t": fev["t"],
+                        })
+        for p, (mt, _) in self._files_snapshot.items():
+            t_file = int(mt / 1e6)
+            if t_file >= since_ms and p not in seen_paths:
+                seen_paths.add(p)
+                did = self.state_raw.get("doc_of", {}).get(p)
+                raw_item = {
+                    "op": "mod",
+                    "path": p,
+                    "doc": did,
+                    "name": None,
+                    "t": t_file,
+                    "seen": "mtime",
+                }
+                fev = live_filter_file_event(raw_item, self.state_raw, mode)
+                journal_events.append({
+                    "op": fev["op"],
+                    "path": fev["path"],
+                    "doc": fev["doc"],
+                    "name": fev.get("name"),
+                    "t": fev["t"],
+                })
+        journal_events = journal_events[:40]
+        commits_out = []
+        for c in self.commits:
+            if c.get("t", 0) >= since_ms:
+                filtered_c = live_filter_commit(c, self.state_raw, mode)
+                docs = list({
+                    f["doc"] for f in filtered_c.get("files", []) if f.get("doc") and f.get("doc") != "··"
+                })
+                commits_out.append({
+                    "short": filtered_c.get("short"),
+                    "msg": filtered_c.get("msg"),
+                    "t": filtered_c.get("t"),
+                    "files": len(filtered_c.get("files", [])),
+                    "docs": docs,
+                })
+                if len(commits_out) >= 20:
+                    break
+        client_docs = self.state_raw.get("client_docs", set())
+        cur_alerts = [live_filter_alert(a, client_docs, mode) for a in self.state_raw.get("alerts", [])]
+        brief_alert_ids = set(bs.get("alerts", [])) if bs else set()
+        alerts_out = [
+            {"id": a["id"], "rule_name": a["rule_name"], "title": a["title"], "src": a["src"]}
+            for a in cur_alerts
+        ]
+        alerts_new = [a["id"] for a in cur_alerts if a["id"] not in brief_alert_ids]
+        cur_p = self.state_raw.get("progress", {})
+        cur_iss = self.state_raw.get("issues", {})
+        return {
+            "since": since_ms,
+            "files": journal_events,
+            "commits": commits_out,
+            "alerts": alerts_out,
+            "progress": {
+                "from": bs.get("progress") if bs else None,
+                "to": {"made": cur_p.get("made", 0), "total": cur_p.get("total", 0)},
+            },
+            "issues": {
+                "from": bs.get("issues") if bs else None,
+                "to": {
+                    "total": cur_iss.get("total", 0),
+                    "open": cur_iss.get("open", 0),
+                    "high_open": cur_iss.get("high_open", 0),
+                },
+            },
+            "alerts_new": alerts_new,
+        }
+
+    def known_ids(self, mode):
+        """获取项目登记的所有文档编号集合并做权限剔除。"""
+        docs = self.state_raw.get("progress", {}).get("docs", [])
+        if mode == "client":
+            return {d["id"] for d in docs if d.get("client", True) and d["id"] != "··"}
+        return {d["id"] for d in docs}
+
+
+LIVE = None
+
+
+def live_init(root, interval=1.0):
+    """初始化全局监听中心单例并启动监控线程。"""
+    global LIVE
+    hub = LiveHub(root, interval)
+    hub.start()
+    LIVE = hub
+    return hub
+
+_LIVE_SSE_MAX_CONNS = 8
+_LIVE_SSE_LOCK = threading.Lock()
+_LIVE_SSE_COUNT = 0
+_LIVE_BRIEF_LOCK = threading.Lock()
+
+def _clean_err_url(msg):
+    """移除报错文本中可能包含的网址与地址信息"""
+    if not msg:
+        return ""
+    return re.sub(r'https?://[^\s]+', '[URL]', str(msg))
+
+
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -1013,7 +2676,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             data = {
                 "ok": True,
                 "service": "workbench_server",
-                "version": "9.4",
+                "version": "9.5",
+                "live": self._live_health(),   # [I14c] v9.5
                 "kb": {"client": kb_get("client") is not None, "full": (kb_get("full") or None) is not None and kb_get("full").mode == "full"},   # [I12c] 只报告有没有索引，不含内容
                 "upstream_host": CONFIG["upstream_host"],
             }
@@ -1038,6 +2702,15 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             else:
                 data = [{"id": "zuanmu", "name": "福建钻木 · 研发流程 AI 化（模拟）", "open": True}]
             self._send_json(200, data)
+            return
+
+        if path in ("/v1/live", "/v1/events"):   # [I14b] v9.5 实时快照 / 事件流（同一白名单）
+            if not self._guard_ai():
+                return
+            if path == "/v1/live":
+                self._api_live(parsed.query)
+            else:
+                self._api_events(parsed.query)
             return
 
         if path == "/v1/kbdoc":   # [I12b] v9.4 打开出处
@@ -1067,6 +2740,15 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             if not self._guard_ai():   # [I10] 来源白名单
                 return
             self._proxy_post_stream()
+            return
+
+        if path in ("/v1/brief", "/v1/explain"):   # [I14b] v9.5 简报 / 卡点解释（同一白名单）
+            if not self._guard_ai():
+                return
+            if path == "/v1/brief":
+                self._api_brief()
+            else:
+                self._api_explain()
             return
 
         if path in ("/v1/retrieve", "/v1/multi"):   # [I12b] v9.4 检索 / 多 Agent（同一白名单）
@@ -1861,10 +3543,293 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         finally:
             MULTI_AGENT_SEMAPHORE.release()
 
+    # ===== v9.5 实时事件 / 简报 / 卡点解释接口方法（Gemini 生成，I14 拼接）=====
+    def _live_mode(self, value):
+        """规约客户端传入的访问模式参数"""
+        if isinstance(value, str) and value.strip().lower() in ("internal", "full"):
+            return value.strip().lower()
+        return "client"
+
+    def _api_live(self, query_string):
+        """处理实时状态快照请求并返回 JSON 响应"""
+        try:
+            params = urllib.parse.parse_qs(query_string or "")
+            mode = self._live_mode(params.get("mode", ["client"])[0] if params.get("mode") else "client")
+            if LIVE is None:
+                today_str = time.strftime("%Y-%m-%d", time.localtime())
+                return self._send_json(200, {
+                    "ok": True,
+                    "watching": False,
+                    "root": None,
+                    "git": False,
+                    "today": today_str,
+                    "state": None,
+                    "commits": [],
+                    "alerts": [],
+                    "recent": []
+                })
+            return self._send_json(200, LIVE.snapshot(mode))
+        except Exception:
+            return self._send_json(200, {"ok": False, "error": "服务内部错误"})
+
+    def _api_events(self, query_string):
+        """建立实时事件流长连接并分发状态推送"""
+        global _LIVE_SSE_COUNT
+        try:
+            params = urllib.parse.parse_qs(query_string or "")
+            mode = self._live_mode(params.get("mode", ["client"])[0] if params.get("mode") else "client")
+
+            with _LIVE_SSE_LOCK:
+                if _LIVE_SSE_COUNT >= _LIVE_SSE_MAX_CONNS:
+                    return self._send_json(429, {"ok": False, "error": "事件流连接过多"})
+                _LIVE_SSE_COUNT += 1
+
+            q = None
+            try:
+                self._sse_begin()
+                if LIVE is None:
+                    today_str = time.strftime("%Y-%m-%d", time.localtime())
+                    empty_snap = {
+                        "ok": True, "watching": False, "root": None, "git": False,
+                        "today": today_str, "state": None, "commits": [], "alerts": [], "recent": []
+                    }
+                    self._sse_send({"type": "hello", "t": live_now_ms(), "snapshot": empty_snap})
+                    self._sse_send({"type": "end", "reason": "未配置项目文件夹"})
+                    return
+
+                q = LIVE.subscribe()
+                hello_ev = {"type": "hello", "t": live_now_ms(), "snapshot": LIVE.snapshot(mode)}
+                if not self._sse_send(hello_ev):
+                    return
+
+                max_duration = 6 * 3600
+                start_time = time.time()
+
+                while True:
+                    if time.time() - start_time >= max_duration:
+                        self._sse_send({"type": "end", "reason": "重连"})
+                        break
+                    try:
+                        ev = q.get(timeout=15.0)
+                        filtered = LIVE.filter_event(ev, mode)
+                        if filtered is not None:
+                            if not self._sse_send(filtered):
+                                break
+                    except Exception as e:
+                        if e.__class__.__name__ == "Empty":
+                            if not self._sse_send({"type": "ping", "t": live_now_ms()}):
+                                break
+                        else:
+                            break
+            finally:
+                if q is not None and LIVE is not None:
+                    try:
+                        LIVE.unsubscribe(q)
+                    except Exception:
+                        pass
+                self.close_connection = True
+                try:
+                    self._sse_end()
+                except Exception:
+                    pass
+                with _LIVE_SSE_LOCK:
+                    _LIVE_SSE_COUNT = max(0, _LIVE_SSE_COUNT - 1)
+        except Exception:
+            self.close_connection = True
+
+    def _live_upstream_text(self, prompt, model):
+        """向上游发送请求获取文本响应并在遇到限流时自动退避重试"""
+        delays = [1.5, 2.5, 3.5, 4.5]
+        target_model = model or CONFIG.get("model")
+        t0 = time.time()
+        attempt = 0
+        last_err = ""
+        while True:
+            cancel_ev = threading.Event()
+            res = self._upstream_stream(prompt, target_model, cancel_ev, None)
+            if res.get("ok"):
+                cost_ms = int((time.time() - t0) * 1000)
+                return True, res.get("text") or "", res.get("usage"), cost_ms, ""
+            err_str = str(res.get("error") or "")
+            last_err = _clean_err_url(err_str)
+            if "429" in err_str and attempt < len(delays):
+                time.sleep(delays[attempt])
+                attempt += 1
+                continue
+            cost_ms = int((time.time() - t0) * 1000)
+            return False, "", res.get("usage"), cost_ms, last_err
+
+    def _api_brief(self):
+        """汇总近期项目变化并调用上游生成中文语音简报"""
+        try:
+            body = self._read_json_body()
+            if body is None:
+                return
+            mode = self._live_mode(body.get("mode"))
+            model = body.get("model")
+            peek = bool(body.get("peek"))
+
+            if LIVE is None:
+                return self._send_json(200, {
+                    "ok": False,
+                    "error": "本机服务没有监听项目文件夹（启动时加 --watch 或在服务旁放 project 文件夹）"
+                })
+
+            bs = LIVE.brief_state()
+            since = bs.get("t") if (bs and isinstance(bs, dict)) else None
+            facts = LIVE.facts_since(since, mode)
+
+            if peek:
+                return self._send_json(200, {
+                    "ok": True,
+                    "since": since,
+                    "facts": facts,
+                    "text": "",
+                    "sentences": [],
+                    "ms": 0,
+                    "usage": None,
+                    "model": None
+                })
+
+            acquired = _LIVE_BRIEF_LOCK.acquire(blocking=False)
+            if not acquired:
+                return self._send_json(200, {"ok": False, "error": "已有一个简报在生成，请稍候"})
+
+            try:
+                prompt_lines = [
+                    "你是项目进度播报员。下面是本项目自上次简报以来的真实变化（JSON）。",
+                    "请写一段口语化的中文语音简报：3 到 5 句，总长不超过 120 个汉字（朗读约 30 秒内）；",
+                    "第一句说总体进度（用 progress.to 的 已出/总数，如有 from 说明变化）；",
+                    "然后按重要性说：新增或修改的文档（必须写出文档编号，如 SC-08）、新的提交、卡点（说规则名和对象）、问题数变化；",
+                    "没有变化就如实说「自上次简报以来没有新变化」。",
+                    "只依据给出的事实，不编造，不写金额、人名、公司名；编号用半角，如 GV-06；不要用 Markdown、不要列表符号、不要引号。只输出简报正文。"
+                ]
+                if mode == "client":
+                    prompt_lines.append("这是给客户看的版本：不提内部文件名称。")
+                prompt_lines.append(json.dumps(facts, ensure_ascii=False, separators=(",", ":")))
+                full_prompt = "\n".join(prompt_lines)
+
+                ok, raw_text, usage, ms, err = self._live_upstream_text(full_prompt, model)
+                if not ok:
+                    return self._send_json(200, {
+                        "ok": False,
+                        "error": "生成简报失败：" + (err or "上游响应异常"),
+                        "facts": facts
+                    })
+
+                clean_text = raw_text.strip()
+                clean_text = re.sub(r'[*#`>]', '', clean_text)
+                clean_text = re.sub(r'^\s*[-+*]\s+', '', clean_text, flags=re.MULTILINE).strip()
+
+                raw_parts = re.split(r'([。！？!?\n]+)', clean_text)
+                sentences = []
+                known = set(LIVE.known_ids(mode)) if LIVE else set()
+                _gate_miss = {g.get("id"): [x for x in g.get("missing", []) if x in known] for g in (LIVE.state_raw.get("gates", []) if LIVE else [])}   # [审核 F113]
+
+                for i in range(0, len(raw_parts) - 1, 2):
+                    s = (raw_parts[i] + raw_parts[i + 1]).strip()
+                    if s:
+                        matched_ids = []
+                        for m in LIVE_ID_RE.finditer(s):
+                            doc_id = m.group(1) if m.groups() else m.group(0)
+                            if doc_id in known and doc_id not in matched_ids:
+                                matched_ids.append(doc_id)
+                        for _g in re.findall(r"(?<![A-Za-z0-9])(G\d)(?![0-9])", s):   # [审核 F113]
+                            for _x in _gate_miss.get(_g, []):
+                                if _x not in matched_ids:
+                                    matched_ids.append(_x)
+                        sentences.append({"text": s, "ids": matched_ids})
+                        if len(sentences) >= 8:
+                            break
+
+                if len(raw_parts) % 2 == 1 and raw_parts[-1].strip() and len(sentences) < 8:
+                    s = raw_parts[-1].strip()
+                    matched_ids = []
+                    for m in LIVE_ID_RE.finditer(s):
+                        doc_id = m.group(1) if m.groups() else m.group(0)
+                        if doc_id in known and doc_id not in matched_ids:
+                            matched_ids.append(doc_id)
+                    sentences.append({"text": s, "ids": matched_ids})
+
+                LIVE.save_brief_state(live_now_ms())
+                target_model = model or CONFIG.get("model")
+                return self._send_json(200, {
+                    "ok": True,
+                    "since": since,
+                    "facts": facts,
+                    "text": clean_text,
+                    "sentences": sentences,
+                    "ms": ms,
+                    "usage": usage,
+                    "model": target_model
+                })
+            finally:
+                _LIVE_BRIEF_LOCK.release()
+        except Exception:
+            return self._send_json(200, {"ok": False, "error": "服务内部错误"})
+
+    def _api_explain(self):
+        """调用上游针对指定阻断卡点生成简要成因与处置指引"""
+        try:
+            body = self._read_json_body()
+            if body is None:
+                return
+            mode = self._live_mode(body.get("mode"))
+            alert_id = body.get("id")
+            model = body.get("model")
+
+            if LIVE is None or not alert_id:
+                return self._send_json(200, {"ok": False, "error": "没有这条卡点（可能已经解除）"})
+
+            target_alert = LIVE.alert(alert_id)
+            if target_alert is None:
+                return self._send_json(200, {"ok": False, "error": "没有这条卡点（可能已经解除）"})
+
+            client_docs = LIVE.state_raw.get("client_docs", set()) if getattr(LIVE, "state_raw", None) else set()
+            filtered_alert = live_filter_alert(target_alert, client_docs, mode)
+            if not filtered_alert:
+                return self._send_json(200, {"ok": False, "error": "没有这条卡点（可能已经解除）"})
+
+            alert_json = json.dumps(filtered_alert, ensure_ascii=False, separators=(",", ":"))
+            prompt = (
+                "下面是项目看板上的一条卡点（规则自动从真实文件算出）。"
+                "用一句中文（不超过 60 个汉字）说明它为什么重要、下一步该谁做什么。"
+                "不编造事实，不写金额、人名，只输出这一句。\n" + alert_json
+            )
+
+            ok, raw_text, usage, ms, err = self._live_upstream_text(prompt, model)
+            if not ok:
+                return self._send_json(200, {"ok": False, "error": "解释卡点失败：" + (err or "上游响应异常")})
+
+            lines = [ln.strip() for ln in raw_text.splitlines() if ln.strip()]
+            first_line = lines[0] if lines else ""
+            clean_text = re.sub(r'[*#`>]', '', first_line).strip()
+            clean_text = clean_text[:80]
+
+            return self._send_json(200, {"ok": True, "text": clean_text, "ms": ms})
+        except Exception:
+            return self._send_json(200, {"ok": False, "error": "服务内部错误"})
+
+    def _live_health(self):
+        """获取当前服务监听与版本控制模块的健康状态字典"""
+        if LIVE is None:
+            return {"watching": False, "git": False}
+        is_watching = bool(getattr(LIVE, "watching", False))
+        is_git = False
+        git_obj = getattr(LIVE, "git", None)
+        if git_obj and hasattr(git_obj, "available"):
+            try:
+                is_git = bool(git_obj.available())
+            except Exception:
+                is_git = False
+        return {"watching": is_watching, "git": is_git}
+
     def _static_blocked(self, parts):
         if not parts:
             return False
         if parts[0] == "kb":   # [审核 F81] 知识库索引只经接口按版本提供
+            return True
+        if parts[0] in ("project", ".workbench") or any(p.startswith(".") for p in parts):   # [I14e] v9.5 项目文件夹与隐藏目录不提供静态访问
             return True
         if parts[0] == "projects":
             if len(parts) > 1 and parts[1].startswith("_"):
@@ -2178,6 +4143,7 @@ def main():
     parser.add_argument("--root", default=os.path.dirname(os.path.abspath(__file__)), help="静态根目录")
     parser.add_argument("--model", default="gemini-3.8-flash", help="缺省补充模型名称")
     parser.add_argument("--open", action="store_true", help="启动后使用浏览器自动打开首页")
+    parser.add_argument("--watch", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "project"), help="监听的项目文件夹（默认: 服务旁的 project）")   # [I14d] v9.5
 
     args = parser.parse_args()
 
@@ -2197,10 +4163,13 @@ def main():
             sys.stderr.write(f"【错误】服务启动失败: {e}\n")
         sys.exit(1)
 
+    CONFIG["watch"] = os.path.realpath(args.watch)   # [I14d] v9.5 启动项目文件夹监听（文件夹不存在时等待它出现）
+    live_init(CONFIG["watch"], 1.0)
     url = f"http://{CONFIG['host']}:{CONFIG['port']}/"
     print(f"本地服务已启动: {url}")
     print(f"AI 接口 /v1 → {CONFIG['upstream']}")
     print("提示：服务不保存任何密钥；可设置环境变量 PENGUIN_GO_KEY，或在页面设置里填写。")
+    print(f"项目文件夹监听：{CONFIG['watch']}" + ("" if os.path.isdir(CONFIG["watch"]) else "（尚不存在，创建后自动开始）"))   # [I14d]
     print("按 Ctrl+C 停止服务。")
 
     if args.open:
