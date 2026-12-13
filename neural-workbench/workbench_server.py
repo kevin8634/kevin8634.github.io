@@ -27,6 +27,9 @@ import webbrowser
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
 
+# [I10] v9.3 网页版来源（对话/模型接口白名单）
+ALLOWED_ORIGINS_STATIC = ("https://kevin8634.github.io",)
+
 CONFIG = {
     "host": "127.0.0.1",
     "port": 25753,
@@ -515,6 +518,311 @@ def validate_project(obj):
     return errs
 
 
+# ===== v9.4 知识库检索 + 多 Agent 并行（Gemini 生成，I12 拼接）=====
+import collections
+import concurrent.futures
+import json
+import math
+import os
+import queue
+import re
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+_KB_RE_CODE = re.compile(r"(?<![A-Za-z0-9])([a-zA-Z]{2}-\d{2})(?![0-9])")   # [审核 F69] 中文紧挨编号时 \b 不成立
+_KB_RE_WORD = re.compile(r"[a-zA-Z0-9]{2,}")
+_KB_RE_CJK = re.compile(r"[\u4e00-\u9fa5]+")
+
+
+def kb_tokens(text):
+    if not text:
+        return []
+    res = []
+    text_lower = text.lower()
+    for m in _KB_RE_CODE.findall(text_lower):
+        res.append(m)
+    for m in _KB_RE_WORD.finditer(text_lower):
+        res.append(m.group(0))
+    for cjk in _KB_RE_CJK.findall(text_lower):
+        n = len(cjk)
+        if n == 1:
+            res.append(cjk)
+        else:
+            for i in range(n - 1):
+                res.append(cjk[i : i + 2])
+    return res
+
+
+class KBIndex:
+    def __init__(self, path):
+        with open(path, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+        self.mode = raw.get("mode", "")
+        self.built = raw.get("built", "")
+        self._docs = raw.get("docs", {})
+        self._chunks = raw.get("chunks", [])
+        self.n_docs = len(self._docs)
+        self.n_chunks = len(self._chunks)
+
+        self._k1 = 1.4
+        self._b = 0.72
+
+        self._chunk_lens = []
+        self._chunk_tfs = []
+        df_counter = collections.Counter()
+
+        for c in self._chunks:
+            doc_id = c.get("doc", "")
+            d_meta = self._docs.get(doc_id, {})
+            title = d_meta.get("title", "")
+            src = c.get("src", "")
+            text = c.get("text", "")
+            tokens = kb_tokens(f"{title} {src} {text}")
+            self._chunk_lens.append(len(tokens))
+            tf = collections.Counter(tokens)
+            self._chunk_tfs.append(tf)
+            for tok in tf:
+                df_counter[tok] += 1
+
+        total_tokens = sum(self._chunk_lens)
+        self._avgdl = total_tokens / self.n_chunks if self.n_chunks > 0 else 1.0
+
+        self._idf = {}
+        for tok, df in df_counter.items():
+            self._idf[tok] = math.log(
+                1.0 + (self.n_chunks - df + 0.5) / (df + 0.5)
+            )
+
+    def search(self, query, k=5):
+        q_tokens = kb_tokens(query)
+        if not q_tokens:
+            return []
+        q_codes = set(_KB_RE_CODE.findall(query.lower()))
+
+        best_by_doc = {}
+
+        for idx, tf in enumerate(self._chunk_tfs):
+            score = 0.0
+            doc_len = self._chunk_lens[idx]
+            denom_len = 1.0 - self._b + self._b * (doc_len / self._avgdl)
+            for tok in q_tokens:
+                freq = tf.get(tok, 0)
+                if freq == 0:
+                    continue
+                idf = self._idf.get(tok, 0.0)
+                nom = freq * (self._k1 + 1.0)
+                denom = freq + self._k1 * denom_len
+                score += idf * (nom / denom)
+
+            chunk_obj = self._chunks[idx]
+            doc_id = chunk_obj.get("doc", "")
+            if doc_id.lower() in q_codes:
+                score = score * 1.8 + 2.0
+
+            if score <= 0:
+                continue
+
+            cur = best_by_doc.get(doc_id)
+            if cur is None or score > cur["score"]:
+                best_by_doc[doc_id] = {
+                    "score": score,
+                    "chunk_idx": idx,
+                    "chunk": chunk_obj,
+                }
+
+        sorted_docs = sorted(
+            best_by_doc.items(), key=lambda x: x[1]["score"], reverse=True
+        )[:k]
+
+        hits = []
+        for doc_id, info in sorted_docs:
+            d_meta = self._docs.get(doc_id, {})
+            c_data = info["chunk"]
+            text = c_data.get("text", "")
+            hits.append(
+                {
+                    "id": doc_id,
+                    "title": d_meta.get("title", ""),
+                    "wall": d_meta.get("wall", False),
+                    "stage": d_meta.get("stage", ""),
+                    "score": round(info["score"], 3),
+                    "chunk": info["chunk_idx"],
+                    "src": c_data.get("src", ""),
+                    "snippet": text[:220],
+                }
+            )
+        return hits
+
+    def doc(self, doc_id):
+        d_meta = self._docs.get(doc_id)
+        if not d_meta:
+            return None
+        c_list = []
+        for i, c in enumerate(self._chunks):
+            if c.get("doc") == doc_id:
+                c_list.append(
+                    {
+                        "i": i,
+                        "kind": c.get("kind", ""),
+                        "src": c.get("src", ""),
+                        "text": c.get("text", ""),
+                    }
+                )
+        return {
+            "id": doc_id,
+            "title": d_meta.get("title", ""),
+            "stage": d_meta.get("stage", ""),
+            "wall": d_meta.get("wall", False),
+            "chunks": c_list,
+        }
+
+
+_KB_CACHE = {}
+_KB_LOCK = threading.Lock()
+
+
+def kb_get(mode):
+    norm_mode = "internal" if mode in ("internal", "full") else "client"
+    dirs = []
+    if "root" in CONFIG and CONFIG["root"]:
+        dirs.append(os.path.join(CONFIG["root"], "kb"))
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    dirs.append(os.path.join(script_dir, "kb"))
+
+    candidates = []
+    if norm_mode == "internal":
+        candidates = ["kb_index_full.json", "kb_index_client.json"]
+    else:
+        candidates = ["kb_index_client.json"]
+
+    chosen_path = None
+    for cand in candidates:
+        for d in dirs:
+            p = os.path.join(d, cand)
+            if os.path.isfile(p):
+                chosen_path = p
+                break
+        if chosen_path:
+            break
+
+    if not chosen_path:
+        return None
+
+    try:
+        mtime = os.path.getmtime(chosen_path)
+    except OSError:
+        return None
+
+    with _KB_LOCK:
+        cached = _KB_CACHE.get(chosen_path)
+        if cached and cached[0] == mtime:
+            return cached[1]
+        try:
+            idx = KBIndex(chosen_path)
+            _KB_CACHE[chosen_path] = (mtime, idx)
+            return idx
+        except Exception:
+            return None
+
+
+def kb_snips_text(hits):
+    if not hits:
+        return "（无检索结果）"
+    lines = []
+    for h in hits:
+        lines.append(f"[{h['id']}] {h['title']}：{h['snippet']}")
+    return "\n".join(lines)
+
+
+AGENT_ROLES = [
+    {
+        "id": "R1",
+        "name": "查资料",
+        "desc": "只依据检索片段摘录直接相关事实并标出处编号",
+        "prompt": (
+            "【角色：查资料】\n"
+            "说明：只依据给出的材料，不编造；简体中文；不写金额与人名。\n"
+            "任务：只依据【检索片段】摘出与问题直接相关的事实，每条句末用方括号标出处编号如 [GV-02]，最多 6 条，每条 ≤40 字；片段里没有的写「检索片段未覆盖」。\n"
+            "总字数要求：≤220 字。\n\n"
+            "【背景】\n{ctx}\n\n"
+            "【检索片段】\n{snips}\n\n"
+            "【问题】\n{q}"
+        ),
+    },
+    {
+        "id": "R2",
+        "name": "起草",
+        "desc": "依据背景与检索片段直接起草回答要点",
+        "prompt": (
+            "【角色：起草】\n"
+            "说明：只依据给出的材料，不编造；简体中文；不写金额与人名。\n"
+            "任务：依据【背景】与【检索片段】直接起草回答要点，3–5 条，每条 ≤50 字，引用时标 [编号]。\n"
+            "总字数要求：≤220 字。\n\n"
+            "【背景】\n{ctx}\n\n"
+            "【检索片段】\n{snips}\n\n"
+            "【问题】\n{q}"
+        ),
+    },
+    {
+        "id": "R3",
+        "name": "自检",
+        "desc": "对照阶段关口文档状态检查事实冲突或过期",
+        "prompt": (
+            "【角色：自检】\n"
+            "说明：只依据给出的材料，不编造；简体中文；不写金额与人名。\n"
+            "任务：对照【背景】里的阶段、关口、文档状态，检查问题涉及的事实有没有冲突或过期，列出 ≤4 条，每条 ≤40 字；没有问题就写「未发现冲突」。\n"
+            "总字数要求：≤220 字。\n\n"
+            "【背景】\n{ctx}\n\n"
+            "【检索片段】\n{snips}\n\n"
+            "【问题】\n{q}"
+        ),
+    },
+    {
+        "id": "R4",
+        "name": "审核",
+        "desc": "对外口径与保密审查，规范推断与敏感信息",
+        "prompt": (
+            "【角色：审核】\n"
+            "说明：只依据给出的材料，不编造；简体中文；不写金额与人名。\n"
+            "任务：从对外口径与保密看：不得出现金额、人名、内部文件；推断必须标「推断」；列出回答时要注意的 ≤4 条，每条 ≤40 字。\n"
+            "总字数要求：≤220 字。\n\n"
+            "【背景】\n{ctx}\n\n"
+            "【检索片段】\n{snips}\n\n"
+            "【问题】\n{q}"
+        ),
+    },
+]
+
+
+def build_synth_prompt(q, ctx, snips, agent_results):
+    res_blocks = []
+    for r in agent_results:
+        content = r["text"] if r["ok"] else "（该角色失败）"
+        res_blocks.append(f"### {r['name']}（{r['id']}）意见：\n{content}")
+    roles_text = "\n\n".join(res_blocks)
+
+    return (
+        "【综合任务】\n"
+        "请综合背景、检索片段以及各角色意见，对用户问题给出最终回答。\n"
+        "要求：\n"
+        "1. 简体中文，分点陈述（≤6 点），先结论后依据；\n"
+        "2. 引用只用检索片段里出现过的编号并写成 [编号]；\n"
+        "3. 推断内容必须明确标注「推断」；\n"
+        "4. 绝不写金额、人名；\n"
+        "5. 总字数 ≤350 字。\n\n"
+        f"【问题】\n{q}\n\n"
+        f"【背景】\n{ctx}\n\n"
+        f"【检索片段】\n{snips}\n\n"
+        f"【各角色输出】\n{roles_text}"
+    )
+
+
+MULTI_AGENT_SEMAPHORE = threading.Semaphore(1)
+
+
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -529,24 +837,142 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         code = args[1] if len(args) > 1 else "-"
         sys.stderr.write(f"[{self.log_date_time_string()}] {self.command} {self.path} -> {code}\n")
 
-    def _send_cors_headers(self):
+    # ===== v9.3 来源白名单与根路径（Gemini 生成，I10 拼接）=====
+    def _origin_allowed(self) -> bool:
+        """检查请求来源是否在白名单内。"""
         origin = self.headers.get("Origin")
-        if origin:
-            self.send_header("Access-Control-Allow-Origin", origin)
+        if origin is None:
+            return True
+        if origin == "null":
+            return True
+
+        normalized = origin.rstrip("/")
+        parts = normalized.split("://", 1)
+        if len(parts) == 2:
+            scheme, rest = parts
+            normalized = f"{scheme.lower()}://{rest.lower()}"
         else:
-            self.send_header("Access-Control-Allow-Origin", "*")
+            normalized = normalized.lower()
+
+        port = CONFIG.get("port", 25753)
+        local_origins = {
+            f"http://127.0.0.1:{port}",
+            f"http://localhost:{port}",
+        }
+
+        static_origins = {o.rstrip("/").lower() for o in ALLOWED_ORIGINS_STATIC}
+        return normalized in static_origins or normalized in local_origins
+
+    def _send_cors_headers(self) -> None:
+        """写出跨域相关响应头。"""
+        origin = self.headers.get("Origin")
+        if self._origin_allowed() or self.path.split("?", 1)[0] in ("/health", "/v1/health"):   # [审核 F63] /health 的 403 要能被页面读到
+            if origin:
+                self.send_header("Access-Control-Allow-Origin", origin)
+            else:
+                self.send_header("Access-Control-Allow-Origin", "*")
+
         self.send_header("Vary", "Origin")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD, PUT, DELETE")
-        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept, Range")
-        self.send_header("Access-Control-Expose-Headers", "Content-Range, Accept-Ranges, Content-Length")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD, PUT, DELETE")   # [审核 F63] 恢复原值
+        self.send_header(
+            "Access-Control-Allow-Headers",
+            "Authorization, Content-Type, Accept, Range",
+        )
+        self.send_header(
+            "Access-Control-Expose-Headers",
+            "Content-Range, Accept-Ranges, Content-Length, Content-Type",   # [审核 F63]
+        )
         self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Access-Control-Max-Age", "600")
 
-    def do_OPTIONS(self):
+    def do_OPTIONS(self) -> None:
+        """处理预检请求。"""
+        path = self.path.split("?", 1)[0]
+        if path.startswith("/v1/") or path == "/health":
+            if not self._origin_allowed():
+                self.send_response(403)
+                self.send_header("Content-Length", "0")
+                self._send_cors_headers()
+                self.end_headers()
+                return
+
         self.send_response(204)
-        self._send_cors_headers()
         self.send_header("Content-Length", "0")
+        self._send_cors_headers()
         self.end_headers()
+
+    def _guard_ai(self) -> bool:
+        """保护服务接口免受未授权跨域访问。"""
+        if not self._origin_allowed():
+            try:   # [审核 F66] 读掉请求体并关闭连接
+                n = int(self.headers.get("Content-Length") or 0)
+                if 0 < n <= 1048576:
+                    self.rfile.read(n)
+            except Exception:
+                pass
+            self.close_connection = True
+            origin = self.headers.get("Origin", "")
+            self._send_json(403, {"error": "来源不在白名单内", "origin": origin})
+            return False
+        return True
+
+    def _root_page(self, is_head: bool) -> None:
+        """处理根路径访问，自动重定向至可用页面或输出提示页。"""
+        import os
+
+        root_dir = CONFIG.get("root", ".")
+        candidates = (
+            "hub9_fullperm.html",
+            "hub9_internal.html",
+            "hub9_client.html",
+            "index.html",
+        )
+
+        for filename in candidates:
+            if os.path.isfile(os.path.join(root_dir, filename)):
+                self.send_response(302)
+                self.send_header("Location", "/" + filename)
+                self.send_header("Content-Length", "0")
+                self._send_cors_headers()
+                self.end_headers()
+                return
+
+        port = CONFIG.get("port", 25753)
+        html_content = (
+            "<!DOCTYPE html>\n"
+            "<html lang=\"zh-CN\">\n"
+            "<head>\n"
+            "  <meta charset=\"UTF-8\">\n"
+            "  <title>本地服务已运行</title>\n"
+            "  <style>\n"
+            "    body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; "
+            "margin: 40px auto; max-width: 650px; line-height: 1.6; padding: 0 20px; color: #333; }\n"
+            "    h1 { font-size: 1.5rem; margin-bottom: 1rem; }\n"
+            "    p { margin: 0.8rem 0; }\n"
+            "    a { color: #0969da; text-decoration: none; }\n"
+            "    a:hover { text-decoration: underline; }\n"
+            "    .footer { margin-top: 2rem; font-size: 0.85rem; color: #666; }\n"
+            "  </style>\n"
+            "</head>\n"
+            "<body>\n"
+            "  <h1>本地服务已运行</h1>\n"
+            f"  <p>本机服务已启动（端口 {port}）。这个文件夹里没有工作台页面。</p>\n"
+            "  <p>如果你在用网页版：回到 <a href=\"https://kevin8634.github.io/neural-workbench/\" target=\"_blank\">"
+            "https://kevin8634.github.io/neural-workbench/</a> 解锁后，在对话框点「连接本机服务」。</p>\n"
+            "  <p>如果你有完整的工作台文件：把 hub9_*.html 放到本文件夹后刷新本页。</p>\n"
+            "  <p class=\"footer\">按 Ctrl+C 停止服务</p>\n"
+            "</body>\n"
+            "</html>"
+        ).encode("utf-8")
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(html_content)))
+        self._send_cors_headers()
+        self.end_headers()
+
+        if not is_head:
+            self.wfile.write(html_content)
 
     def _get_auth_header(self):
         auth = self.headers.get("Authorization")
@@ -575,11 +1001,20 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
 
+        if path == "/":   # [I10] 根路径：跳转到工作台页面，或显示「本地服务已运行」说明页
+            self._root_page(is_head)
+            return
+
+        if path in ("/health", "/v1/health") and not self._origin_allowed():   # [I10] 不在白名单的来源：可读的 403，页面据此提示
+            self._send_json(403, {"ok": False, "error": "来源不在白名单内"})
+            return
+
         if path in ("/health", "/v1/health"):
             data = {
                 "ok": True,
                 "service": "workbench_server",
-                "version": "9.2",
+                "version": "9.4",
+                "kb": {"client": kb_get("client") is not None, "full": (kb_get("full") or None) is not None and kb_get("full").mode == "full"},   # [I12c] 只报告有没有索引，不含内容
                 "upstream_host": CONFIG["upstream_host"],
             }
             self._send_json(200, data)
@@ -605,7 +1040,15 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             self._send_json(200, data)
             return
 
+        if path == "/v1/kbdoc":   # [I12b] v9.4 打开出处
+            if not self._guard_ai():
+                return
+            self._api_kbdoc(parsed.query)
+            return
+
         if path == "/v1/models":
+            if not self._guard_ai():   # [I10] 来源白名单
+                return
             self._proxy_get_models(is_head)
             return
 
@@ -621,7 +1064,18 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/v1/stream":
+            if not self._guard_ai():   # [I10] 来源白名单
+                return
             self._proxy_post_stream()
+            return
+
+        if path in ("/v1/retrieve", "/v1/multi"):   # [I12b] v9.4 检索 / 多 Agent（同一白名单）
+            if not self._guard_ai():
+                return
+            if path == "/v1/retrieve":
+                self._api_retrieve()
+            else:
+                self._api_multi()
             return
 
         self._send_json(404, {"error": "未找到请求的接口"})
@@ -848,9 +1302,570 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
         self._send_json(200, {"ok": True, "trash": rel_trash})
 
+    # ===== v9.4 检索 / 多 Agent 接口方法（Gemini 生成，I12 拼接）=====
+    def _read_json_body(self, limit=262144):
+        clen = self.headers.get("Content-Length")
+        if clen is None:
+            self._send_json(411, {"error": "缺少 Content-Length 头"})
+            return None
+        try:
+            length = int(clen)
+        except ValueError:
+            self._send_json(400, {"error": "无效的 Content-Length"})
+            return None
+        if length > limit:
+            self._send_json(413, {"error": "请求体过大"})
+            return None
+        try:
+            raw = self.rfile.read(length)
+            return json.loads(raw.decode("utf-8"))
+        except Exception:
+            self._send_json(400, {"error": "JSON 解析失败"})
+            return None
+
+    def _upstream_stream(self, prompt, model, cancel_event, on_delta):
+        start_t = time.time()
+        url = CONFIG.get("upstream", "").rstrip("/") + "/stream"
+        payload = {
+            "model": model,
+            "messages": [
+                {
+                    "role": "user",
+                    "content_items": [{"type": "text.done", "text": prompt}],
+                }
+            ],
+        }
+        data_bytes = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+        }
+        auth = self._get_auth_header()
+        if auth:
+            headers["Authorization"] = auth
+
+        req = urllib.request.Request(
+            url, data=data_bytes, headers=headers, method="POST"
+        )
+        full_text = []
+        fallback_done = []
+        usage_meta = None
+        first_ms = None
+        has_delta = False
+
+        try:
+            resp = urllib.request.urlopen(req, timeout=90)
+        except urllib.error.HTTPError as e:
+            return {
+                "ok": False,
+                "text": "",
+                "usage": None,
+                "first_ms": None,
+                "ms": int((time.time() - start_t) * 1000),
+                "error": f"上游 HTTP {e.code}",
+            }
+        except Exception as e:
+            return {
+                "ok": False,
+                "text": "",
+                "usage": None,
+                "first_ms": None,
+                "ms": int((time.time() - start_t) * 1000),
+                "error": str(e),
+            }
+
+        try:
+            while True:
+                if cancel_event.is_set():
+                    resp.close()
+                    return {
+                        "ok": False,
+                        "text": "",
+                        "usage": None,
+                        "first_ms": first_ms,
+                        "ms": int((time.time() - start_t) * 1000),
+                        "error": "已取消",
+                    }
+                line = resp.readline()
+                if not line:
+                    break
+                line_str = line.decode("utf-8", errors="replace").strip()
+                if not line_str.startswith("data:"):
+                    continue
+                d = line_str[5:].strip()
+                if not d:
+                    continue
+                if d == "[DONE]":
+                    break
+                try:
+                    ev = json.loads(d)
+                except Exception:
+                    continue
+
+                if "error" in ev:
+                    resp.close()
+                    return {
+                        "ok": False,
+                        "text": "".join(full_text),
+                        "usage": usage_meta,
+                        "first_ms": first_ms,
+                        "ms": int((time.time() - start_t) * 1000),
+                        "error": str(ev.get("error")),
+                    }
+
+                etype = ev.get("event_type")
+                if etype == "delta":
+                    for item in ev.get("content_items", []):
+                        itype = item.get("type", "")
+                        if "thinking" in itype:
+                            continue
+                        if itype == "text.delta":
+                            t = item.get("text", "")
+                            if t:
+                                has_delta = True
+                                if first_ms is None:
+                                    first_ms = int(
+                                        (time.time() - start_t) * 1000
+                                    )
+                                full_text.append(t)
+                                if on_delta:
+                                    on_delta(t)
+                        elif itype == "text.done":
+                            fallback_done.append(item.get("text", ""))
+                elif etype == "stop":
+                    usage_meta = ev.get("usage_metadata")
+        except Exception as e:
+            resp.close()
+            return {
+                "ok": False,
+                "text": "".join(full_text),
+                "usage": usage_meta,
+                "first_ms": first_ms,
+                "ms": int((time.time() - start_t) * 1000),
+                "error": str(e),
+            }
+        finally:
+            resp.close()
+
+        final_text = "".join(full_text)
+        if not has_delta and fallback_done:
+            final_text = "".join(fallback_done)
+            if first_ms is None:
+                first_ms = int((time.time() - start_t) * 1000)
+            if on_delta and final_text:
+                on_delta(final_text)
+
+        return {
+            "ok": True,
+            "text": final_text,
+            "usage": usage_meta,
+            "first_ms": first_ms,
+            "ms": int((time.time() - start_t) * 1000),
+            "error": None,
+        }
+
+    def _sse_begin(self):
+        self.send_response(200)
+        self._send_cors_headers()
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+
+    def _sse_send(self, obj):
+        try:
+            line = "data: " + json.dumps(obj, ensure_ascii=False) + "\n\n"
+            b = line.encode("utf-8")
+            chunk = f"{len(b):X}\r\n".encode("latin-1") + b + b"\r\n"
+            self.wfile.write(chunk)
+            self.wfile.flush()
+            return True
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return False
+
+    def _sse_end(self):
+        try:
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
+    def _api_retrieve(self):
+        body = self._read_json_body()
+        if body is None:
+            return
+        query = str(body.get("query", ""))[:500]
+        mode = body.get("mode", "client")
+        k = body.get("k", 5)
+        try:
+            k = max(1, min(8, int(k)))
+        except (ValueError, TypeError):
+            k = 5
+
+        idx = kb_get(mode)
+        if not idx:
+            self._send_json(
+                200,
+                {
+                    "ok": False,
+                    "error": "本机没有知识库索引（需要本地包里的 kb 文件夹）",
+                    "hits": [],
+                },
+            )
+            return
+
+        t0 = time.time()
+        hits = idx.search(query, k=k)
+        ms = round((time.time() - t0) * 1000, 1)
+
+        self._send_json(
+            200,
+            {
+                "ok": True,
+                "mode": idx.mode,
+                "index": {
+                    "built": idx.built,
+                    "docs": idx.n_docs,
+                    "chunks": idx.n_chunks,
+                },
+                "ms": ms,
+                "hits": hits,
+            },
+        )
+
+    def _api_kbdoc(self, query_string):
+        params = urllib.parse.parse_qs(query_string)
+        doc_id = params.get("id", [""])[0]
+        mode = params.get("mode", ["client"])[0]
+
+        if not re.match(r"^[A-Z]{2}-\d{2}$", doc_id):
+            self._send_json(400, {"error": "无效的文档编号格式"})
+            return
+
+        idx = kb_get(mode)
+        if not idx:
+            self._send_json(200, {"ok": False, "error": "本机没有知识库索引（需要本地包里的 kb 文件夹）"})   # [审核 F86]
+            return
+
+        d = idx.doc(doc_id)
+        if not d:
+            self._send_json(200, {"ok": False, "error": "本版索引里没有这篇文档"})   # [审核 F86]
+            return
+
+        self._send_json(200, {"ok": True, "doc": d})
+
+    def _api_multi(self):
+        body = self._read_json_body()
+        if body is None:
+            return
+
+        q = str(body.get("query", ""))[:800]
+        mode = body.get("mode", "client")
+        ctx = str(body.get("ctx", ""))[:24000]
+        hist = str(body.get("history", "") or "")[:4000]   # [审核 F71] 多轮对话上下文
+        if hist:
+            ctx = ctx + "\n【对话记录】\n" + hist
+        model = body.get("model") or CONFIG.get("model", "")
+        agent_cnt = body.get("agents", 4)
+        if agent_cnt not in (3, 4):
+            agent_cnt = 4
+        k = body.get("k", 5)
+        try:
+            k = max(1, min(8, int(k)))
+        except (ValueError, TypeError):
+            k = 5
+
+        if not MULTI_AGENT_SEMAPHORE.acquire(blocking=False):
+            self._send_json(429, {"error": "已有一个多 Agent 任务在运行"})
+            return
+
+        start_time = time.time()
+
+        def rel_ms():
+            return int((time.time() - start_time) * 1000)
+
+        cancel_event = threading.Event()
+        req_counter = [0]
+        usage_sum = {
+            "prompt_tokens": 0,
+            "thoughts_tokens": 0,
+            "response_tokens": 0,
+            "cached_tokens": 0,
+        }
+
+        def add_usage(u):
+            if not u:
+                return
+            for k_key in usage_sum:
+                usage_sum[k_key] += u.get(k_key, 0) or 0
+
+        try:
+            self._sse_begin()
+            chosen_roles = AGENT_ROLES[:agent_cnt]
+            init_agents = [
+                {"id": r["id"], "name": r["name"], "desc": r["desc"]}
+                for r in chosen_roles
+            ]
+            if not self._sse_send(
+                {
+                    "type": "start",
+                    "t": 0,
+                    "agents": init_agents,
+                    "model": model,
+                }
+            ):
+                return
+
+            t_ret0 = time.time()
+            idx = kb_get(mode)
+            hits = []
+            if idx:
+                hits = idx.search(q, k=k)
+                ret_ms = round((time.time() - t_ret0) * 1000, 1)
+                ev_ret = {
+                    "type": "retrieve",
+                    "t": rel_ms(),
+                    "ms": ret_ms,
+                    "mode": idx.mode,
+                    "hits": hits,
+                }
+            else:
+                ret_ms = round((time.time() - t_ret0) * 1000, 1)
+                ev_ret = {
+                    "type": "retrieve",
+                    "t": rel_ms(),
+                    "ms": ret_ms,
+                    "mode": None,
+                    "hits": [],
+                    "note": "本机没有知识库索引",
+                }
+            if not self._sse_send(ev_ret):
+                return
+
+            snips_text = kb_snips_text(hits)
+            event_queue = queue.Queue()
+            agent_results = [None] * agent_cnt
+
+            def run_agent(idx_i, role):
+                r_id = role["id"]
+                p = role["prompt"].format(ctx=ctx, snips=snips_text, q=q)
+                event_queue.put(
+                    {"type": "agent", "id": r_id, "phase": "start", "t": rel_ms()}
+                )
+
+                chars = [0]
+
+                def on_delta(d_text):
+                    chars[0] += len(d_text)
+                    event_queue.put(
+                        {
+                            "type": "delta",
+                            "id": r_id,
+                            "text": d_text,
+                            "n": len(d_text),
+                            "chars": chars[0],
+                            "t": rel_ms(),
+                        }
+                    )
+
+                time.sleep(0.15 * idx_i)   # [审核 F82] 错开启动
+                for attempt in range(6):   # [审核 F82/F82b] 429 退避重试（上游并发上限约 3）
+                    req_counter[0] += 1
+                    res = self._upstream_stream(p, model, cancel_event, on_delta)
+                    if res["ok"] or "429" not in str(res.get("error")) or attempt == 5 or cancel_event.is_set():
+                        break
+                    event_queue.put({"type": "agent", "id": r_id, "phase": "retry", "t": rel_ms(), "attempt": attempt + 1, "error": res.get("error")})
+                    time.sleep(1.5 + attempt * 0.5 + (time.time() % 1) * 0.3)
+                agent_results[idx_i] = {
+                    "id": r_id,
+                    "name": role["name"],
+                    "ok": res["ok"],
+                    "text": res["text"],
+                    "usage": res["usage"],
+                }
+
+                if res["ok"]:
+                    event_queue.put(
+                        {
+                            "type": "agent",
+                            "id": r_id,
+                            "phase": "done",
+                            "t": rel_ms(),
+                            "ms": res["ms"],
+                            "first_ms": res["first_ms"],
+                            "chars": len(res["text"]),
+                            "usage": res["usage"],
+                        }
+                    )
+                else:
+                    event_queue.put(
+                        {
+                            "type": "agent",
+                            "id": r_id,
+                            "phase": "error",
+                            "t": rel_ms(),
+                            "ms": res["ms"],
+                            "error": res["error"] or "未知错误",
+                        }
+                    )
+
+            executor = concurrent.futures.ThreadPoolExecutor(
+                max_workers=agent_cnt
+            )
+            futures = [
+                executor.submit(run_agent, i, r)
+                for i, r in enumerate(chosen_roles)
+            ]
+
+            done_agents = 0
+            last_tick = time.time()
+            client_alive = True
+
+            while done_agents < agent_cnt:
+                now = time.time()
+                if now - start_time > 150:
+                    cancel_event.set()
+                    for r in chosen_roles:
+                        event_queue.put(
+                            {
+                                "type": "agent",
+                                "id": r["id"],
+                                "phase": "error",
+                                "t": rel_ms(),
+                                "ms": 150000,
+                                "error": "执行超时",
+                            }
+                        )
+                    break
+
+                if now - last_tick >= 1.0:
+                    last_tick = now
+                    if not self._sse_send({"type": "tick", "t": rel_ms()}):
+                        client_alive = False
+                        cancel_event.set()
+                        break
+
+                try:
+                    item = event_queue.get(timeout=0.25)
+                except queue.Empty:
+                    continue
+
+                if not self._sse_send(item):
+                    client_alive = False
+                    cancel_event.set()
+                    break
+
+                if (
+                    item.get("type") == "agent"
+                    and item.get("phase") in ("done", "error")
+                ):
+                    done_agents += 1
+
+            executor.shutdown(wait=True)
+
+            if not client_alive:   # [审核 F70] 客户端已断开：关连接，不再发
+                self.close_connection = True
+                return
+            if cancel_event.is_set():   # [审核 F70] 超时：补发未结束角色的错误与 end，正常收尾
+                while True:
+                    try:
+                        item = event_queue.get_nowait()
+                    except queue.Empty:
+                        break
+                    self._sse_send(item)
+                self._sse_send({"type": "end", "t": rel_ms(), "ms": rel_ms(), "requests": req_counter[0], "usage_total": usage_sum, "error": "执行超时"})
+                self._sse_end()
+                return
+
+            for ar in agent_results:
+                if ar and ar.get("usage"):
+                    add_usage(ar["usage"])
+
+            synth_prompt = build_synth_prompt(
+                q, ctx, snips_text, agent_results
+            )
+            if not self._sse_send(
+                {"type": "synth", "phase": "start", "t": rel_ms()}
+            ):
+                return
+
+            synth_chars = [0]
+
+            def on_synth_delta(t_part):
+                synth_chars[0] += len(t_part)
+                if not self._sse_send(
+                    {
+                        "type": "synth_delta",
+                        "text": t_part,
+                        "n": len(t_part),
+                        "chars": synth_chars[0],
+                        "t": rel_ms(),
+                    }
+                ):
+                    cancel_event.set()   # [审核 F70]
+
+            for attempt in range(3):   # [审核 F82] 合成同样 429 退避重试
+                req_counter[0] += 1
+                s_res = self._upstream_stream(
+                    synth_prompt, model, cancel_event, on_synth_delta
+                )
+                if s_res["ok"] or "429" not in str(s_res.get("error")) or attempt == 2 or cancel_event.is_set():
+                    break
+                self._sse_send({"type": "synth", "phase": "retry", "t": rel_ms(), "attempt": attempt + 1, "error": s_res.get("error")})
+                time.sleep((attempt + 1) * 1.0)
+            if s_res.get("usage"):
+                add_usage(s_res["usage"])
+
+            if s_res["ok"]:
+                if not self._sse_send(
+                    {
+                        "type": "synth",
+                        "phase": "done",
+                        "t": rel_ms(),
+                        "ms": s_res["ms"],
+                        "first_ms": s_res["first_ms"],
+                        "chars": len(s_res["text"]),
+                        "usage": s_res["usage"],
+                        "error": None,
+                    }
+                ):
+                    return
+            else:
+                if not self._sse_send(
+                    {
+                        "type": "synth",
+                        "phase": "error",
+                        "t": rel_ms(),
+                        "ms": s_res["ms"],
+                        "first_ms": s_res["first_ms"],
+                        "chars": len(s_res["text"]),
+                        "usage": s_res["usage"],
+                        "error": s_res["error"],
+                    }
+                ):
+                    return
+
+            total_ms = rel_ms()
+            self._sse_send(
+                {
+                    "type": "end",
+                    "t": total_ms,
+                    "ms": total_ms,
+                    "requests": req_counter[0],
+                    "usage_total": usage_sum,
+                }
+            )
+            self._sse_end()
+
+        finally:
+            MULTI_AGENT_SEMAPHORE.release()
+
     def _static_blocked(self, parts):
         if not parts:
             return False
+        if parts[0] == "kb":   # [审核 F81] 知识库索引只经接口按版本提供
+            return True
         if parts[0] == "projects":
             if len(parts) > 1 and parts[1].startswith("_"):
                 return True
