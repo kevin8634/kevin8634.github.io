@@ -2640,7 +2640,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
     def _get_auth_header(self):
         auth = self.headers.get("Authorization")
         if not auth:
-            env_key = os.environ.get("PENGUIN_GO_KEY", "").strip()
+            env_key = os.environ.get(_prov()["env"], "").strip() or _saved_key()   # [审核 F133]
             if env_key:
                 auth = f"Bearer {env_key}"
         return auth
@@ -2680,6 +2680,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 "live": self._live_health(),   # [I14c] v9.5
                 "kb": {"client": kb_get("client") is not None, "full": (kb_get("full") or None) is not None and kb_get("full").mode == "full"},   # [I12c] 只报告有没有索引，不含内容
                 "upstream_host": CONFIG["upstream_host"],
+                "key_ready": bool(os.environ.get(_prov()["env"], "").strip() or _saved_key()),   # [审核 F133] 只报告有没有
+                "model": CONFIG.get("model", ""),
+                "provider": CONFIG.get("provider", "glm"),   # [审核 F136]
             }
             self._send_json(200, data)
             return
@@ -4135,23 +4138,237 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 pass
 
 
+# ===== [审核 F136] AI 接口提供方：glm（默认，智谱开放平台）/ penguin =====
+PROVIDERS = {
+    "glm": {"upstream": "https://open.bigmodel.cn/api/paas/v4", "model": "glm-4-flash", "env": "ZHIPU_API_KEY",
+            "key_file": "zhipu_key.txt", "label": "智谱 GLM", "models": ["glm-4-flash", "glm-4-flash-250414", "glm-4.5-flash", "glm-4.7-flash"]},
+    "penguin": {"upstream": "https://go.penguin.ooo/api/v1", "model": "gemini-3.8-flash", "env": "PENGUIN_GO_KEY",
+                "key_file": "penguin_key.txt", "label": "Penguin Go"},
+}
+
+
+def _prov():
+    return PROVIDERS.get(CONFIG.get("provider", "glm"), PROVIDERS["glm"])
+
+
+def _key_path(name=None):
+    return os.path.join(os.path.expanduser("~"), ".neural_workbench", (PROVIDERS[name]["key_file"] if name else _prov()["key_file"]))
+
+
+class _GlmStream:
+    """把智谱 OpenAI 兼容的流式回包，翻译成工作台原有的流式事件（event_type=delta/stop）。"""
+    def __init__(self, resp):
+        self._r = resp
+        self.status = 200
+        self.headers = {"Content-Type": "text/event-stream; charset=utf-8"}
+        self._buf = b""
+        self._done = False
+        self._usage = None
+
+    def _ev(self, obj):
+        return ("data: " + json.dumps(obj, ensure_ascii=False) + "\n\n").encode("utf-8")
+
+    def _fill(self):
+        while not self._buf and not self._done:
+            line = self._r.readline()
+            if not line:
+                self._buf += self._ev({"event_type": "stop", "usage_metadata": self._usage or {}}) + b"data: [DONE]\n\n"
+                self._done = True
+                break
+            s = line.decode("utf-8", errors="replace").strip()
+            if not s.startswith("data:"):
+                continue
+            d = s[5:].strip()
+            if d == "[DONE]":
+                continue
+            try:
+                j = json.loads(d)
+            except Exception:
+                continue
+            if j.get("error"):
+                self._buf += self._ev({"error": j.get("error")})
+                continue
+            u = j.get("usage")
+            if u:
+                self._usage = {"prompt_tokens": u.get("prompt_tokens", 0), "response_tokens": u.get("completion_tokens", 0),
+                               "thoughts_tokens": 0, "cached_tokens": (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0)}
+            for ch in j.get("choices") or []:
+                t = (ch.get("delta") or {}).get("content") or ""
+                if t:
+                    self._buf += self._ev({"event_type": "delta", "content_items": [{"type": "text.delta", "text": t}]})
+
+    def readline(self):
+        self._fill()
+        i = self._buf.find(b"\n")
+        if i < 0:
+            out, self._buf = self._buf, b""
+        else:
+            out, self._buf = self._buf[:i + 1], self._buf[i + 1:]
+        return out
+
+    def read1(self, n=8192):
+        self._fill()
+        out, self._buf = self._buf[:n], self._buf[n:]
+        return out
+
+    read = read1
+
+    def close(self):
+        try:
+            self._r.close()
+        except Exception:
+            pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+
+class _Body:
+    def __init__(self, b):
+        self._b = b
+        self.status = 200
+        self.headers = {"Content-Type": "application/json; charset=utf-8"}
+
+    def read(self, *a):
+        b, self._b = self._b, b""
+        return b
+
+    def close(self):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+
+def _to_openai_messages(msgs):
+    out = []
+    for m in msgs or []:
+        role = m.get("role", "user")
+        role = {"ai": "assistant", "model": "assistant"}.get(role, role)
+        if role not in ("system", "user", "assistant"):
+            role = "user"
+        if isinstance(m.get("content"), str):
+            text = m["content"]
+        else:
+            text = "".join(it.get("text", "") for it in (m.get("content_items") or []) if "thinking" not in it.get("type", ""))
+        out.append({"role": role, "content": text})
+    return out or [{"role": "user", "content": ""}]
+
+
+_orig_urlopen = urllib.request.urlopen
+
+
+def _urlopen(req, *a, **kw):
+    """[审核 F136] provider=glm 时拦截发往上游 /stream 与 /models 的请求，翻译成智谱接口。其余请求原样放行。"""
+    if CONFIG.get("provider", "glm") != "glm" or not isinstance(req, urllib.request.Request):
+        return _orig_urlopen(req, *a, **kw)
+    base = CONFIG["upstream"].rstrip("/")
+    url = req.full_url
+    if not url.startswith(base):
+        return _orig_urlopen(req, *a, **kw)
+    if url == base + "/models":
+        ids = PROVIDERS["glm"]["models"]
+        return _Body(json.dumps({"object": "list", "data": [{"id": i, "object": "model"} for i in ids]}).encode("utf-8"))
+    if url == base + "/stream":
+        try:
+            p = json.loads((req.data or b"{}").decode("utf-8"))
+        except Exception:
+            p = {}
+        model = p.get("model") or CONFIG["model"]
+        if not str(model).lower().startswith("glm"):   # 页面里残留的旧模型名（如 gemini-3.8-flash）统一换成默认 GLM 模型
+            model = CONFIG["model"]
+        body = {"model": model, "messages": _to_openai_messages(p.get("messages")), "stream": True,
+                "stream_options": {"include_usage": True}}
+        if p.get("system"):
+            body["messages"].insert(0, {"role": "system", "content": str(p["system"])})
+        r2 = urllib.request.Request(base + "/chat/completions", data=json.dumps(body, ensure_ascii=False).encode("utf-8"), method="POST")
+        r2.add_header("Content-Type", "application/json; charset=utf-8")
+        r2.add_header("Accept", "text/event-stream")
+        auth = req.get_header("Authorization") or req.headers.get("Authorization") if hasattr(req, "headers") else None
+        if auth:
+            r2.add_header("Authorization", auth)
+        return _GlmStream(_orig_urlopen(r2, *a, **kw))
+    return _orig_urlopen(req, *a, **kw)
+
+
+urllib.request.urlopen = _urlopen
+
+KEY_FILE = os.path.join(os.path.expanduser("~"), ".neural_workbench", "penguin_key.txt")   # [审核 F133]（F136 起改用 _key_path()，按提供方分文件）
+
+
+def _saved_key():
+    try:
+        with open(_key_path(), encoding="utf-8") as f:   # [审核 F136]
+            return f.read().strip()
+    except Exception:
+        return ""
+
+
+def _ensure_key(reset=False):
+    if os.environ.get(_prov()["env"], "").strip() and not reset:   # [审核 F136]
+        return "env"
+    # [审核 F136] 迁移：12-14 版只有 penguin_key.txt；若里面存的其实是智谱 Key（不含 Penguin 前缀），搬到 zhipu_key.txt
+    if CONFIG.get("provider", "glm") == "glm" and not _saved_key() and not reset:
+        try:
+            with open(_key_path("penguin"), encoding="utf-8") as f:
+                old = f.read().strip()
+            if old and ("e" + "p_") not in old:
+                os.makedirs(os.path.dirname(_key_path()), exist_ok=True)
+                with open(_key_path(), "w", encoding="utf-8") as f:
+                    f.write(old)
+                os.remove(_key_path("penguin"))
+                print("已把之前保存的智谱密钥移到 " + _key_path())
+        except Exception:
+            pass
+    if _saved_key() and not reset:
+        return "file"
+    if not (sys.stdin and sys.stdin.isatty()):
+        return ""
+    import getpass
+    print("首次使用：请粘贴" + _prov()["label"] + " API Key 后按回车（只保存在本机 " + _key_path() + "，输入时不显示；直接回车跳过）")
+    try:
+        k = getpass.getpass("密钥：").strip()
+    except Exception:
+        k = ""
+    if not k:
+        return ""
+    os.makedirs(os.path.dirname(_key_path()), exist_ok=True)
+    with open(_key_path(), "w", encoding="utf-8") as f:
+        f.write(k)
+    try:
+        os.chmod(_key_path(), 0o600)
+    except Exception:
+        pass
+    print("已保存。以后启动自动使用，不用再填。")
+    return "file"
+
+
 def main():
     parser = argparse.ArgumentParser(description="AI 智能工作台 v9 本地服务")
     parser.add_argument("--host", default="127.0.0.1", help="绑定地址 (默认: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=25753, help="监听端口 (默认: 25753)")
-    parser.add_argument("--upstream", default="https://go.penguin.ooo/api/v1", help="上游接口基础地址")
+    parser.add_argument("--provider", default="glm", choices=["glm", "penguin"], help="AI 接口提供方（默认 glm 智谱；penguin 为原接口）")   # [审核 F136]
+    parser.add_argument("--upstream", default="", help="上游接口基础地址（默认按提供方）")
     parser.add_argument("--root", default=os.path.dirname(os.path.abspath(__file__)), help="静态根目录")
-    parser.add_argument("--model", default="gemini-3.8-flash", help="缺省补充模型名称")
+    parser.add_argument("--model", default="", help="缺省模型（默认按提供方：glm-4-flash / gemini-3.8-flash）")
     parser.add_argument("--open", action="store_true", help="启动后使用浏览器自动打开首页")
+    parser.add_argument("--reset-key", action="store_true", help="重新填写本机保存的 AI 接口密钥")   # [审核 F133]
     parser.add_argument("--watch", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "project"), help="监听的项目文件夹（默认: 服务旁的 project）")   # [I14d] v9.5
 
     args = parser.parse_args()
 
     CONFIG["host"] = args.host
     CONFIG["port"] = args.port
-    CONFIG["upstream"] = args.upstream.rstrip("/")
+    CONFIG["provider"] = args.provider   # [审核 F136]
+    CONFIG["upstream"] = (args.upstream or PROVIDERS[args.provider]["upstream"]).rstrip("/")
     CONFIG["root"] = os.path.realpath(args.root)
-    CONFIG["model"] = args.model
+    CONFIG["model"] = args.model or PROVIDERS[args.provider]["model"]
     CONFIG["upstream_host"] = urllib.parse.urlsplit(CONFIG["upstream"]).netloc
 
     try:
@@ -4167,8 +4384,9 @@ def main():
     live_init(CONFIG["watch"], 1.0)
     url = f"http://{CONFIG['host']}:{CONFIG['port']}/"
     print(f"本地服务已启动: {url}")
-    print(f"AI 接口 /v1 → {CONFIG['upstream']}")
-    print("提示：服务不保存任何密钥；可设置环境变量 PENGUIN_GO_KEY，或在页面设置里填写。")
+    print(f"AI 接口：{_prov()['label']}（{CONFIG['upstream']}），默认模型 {CONFIG['model']}")   # [审核 F136]
+    _src = _ensure_key(args.reset_key)   # [审核 F133]
+    print({"env": "AI 密钥：使用环境变量", "file": "AI 密钥：已从本机读取，页面无需填写"}.get(_src, "AI 密钥：未设置（重新运行加 --reset-key 填写，或在页面设置里填）"))
     print(f"项目文件夹监听：{CONFIG['watch']}" + ("" if os.path.isdir(CONFIG["watch"]) else "（尚不存在，创建后自动开始）"))   # [I14d]
     print("按 Ctrl+C 停止服务。")
 
