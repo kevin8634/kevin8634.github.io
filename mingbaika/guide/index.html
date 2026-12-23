@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>保险配置明白卡 · 5 分钟上手演示与问答</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <style>
+      .x-title { padding: 40px 0 8px; display: grid; gap: 14px; max-width: 46rem; }
+      .x-title h1 { font: var(--type-title); color: var(--text-primary); text-wrap: balance; }
+      .x-title__eyebrow { font: var(--type-label); color: var(--text-secondary); }
+      .x-title__tone { font: var(--type-body); color: var(--text-secondary); }
+      .x-title__tone strong { color: var(--text-primary); font-weight: var(--weight-medium); }
+      .x-start { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; margin-top: 24px; }
+      .x-start .callout { flex: 1 1 280px; }
+      .x-start .btn { min-height: var(--tap); padding: 0 22px; background: var(--fill-primary); color: var(--text-primary-on); border-color: var(--fill-primary); font-weight: var(--weight-medium); }
+      .x-start__preview { margin: 0; width: 140px; flex: 0 0 auto; }
+      .x-start__preview img { width: 100%; height: auto; display: block; border-radius: var(--r-m); border: 1px solid var(--stroke-primary); }
+      .x-start__preview figcaption, .x-shot figcaption { font: var(--type-caption); color: var(--text-secondary); padding-top: 8px; text-align: center; }
+      .x-focus { margin-top: 10px; padding: 10px 14px; border-radius: var(--r-s); background: var(--fill-tertiary); font: var(--type-small); }
+      .x-focus b { font-weight: var(--weight-medium); margin-right: 6px; }
+      .x-shots { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin-top: 20px; }
+      .x-shot { margin: 0; width: min(100%, 300px); }
+      .x-shot img { display: block; width: 100%; height: auto; border-radius: var(--r-l); border: 1px solid var(--stroke-primary); background: var(--fill-tertiary); }
+      .x-faq { border-top: 1px solid var(--stroke-secondary); max-width: 52rem; }
+      .x-faq details { border-bottom: 1px solid var(--stroke-secondary); }
+      .x-faq summary { min-height: var(--tap); padding: 14px 32px 14px 0; position: relative; cursor: pointer; list-style: none; font: var(--type-body); font-weight: var(--weight-bold); color: var(--text-primary); }
+      .x-faq summary::-webkit-details-marker { display: none; }
+      .x-faq summary::after { content: "+"; position: absolute; right: 4px; top: 12px; font: var(--type-heading); color: var(--text-secondary); transition: transform var(--dur-quick) var(--ease-out); }
+      .x-faq details[open] summary::after { transform: rotate(45deg); }
+      .x-faq details p { padding: 0 0 16px; font: var(--type-body); color: var(--text-secondary); max-width: 62ch; }
+      @media (max-width: 599px) {
+        .x-title { padding-top: 24px; }
+        .x-start__preview { width: 120px; margin-inline: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="top">
+      <header class="nav glass" data-auto></header>
+      <main class="main">
+        <header class="x-title">
+          <p class="x-title__eyebrow">保险配置明白卡 使用指南</p>
+          <h1>保险配置明白卡 · 5 分钟上手演示与问答</h1>
+          <p class="x-title__tone"><strong>一切以条款原文为准，不以代理人口头说法为准。</strong>本工具不卖保险、不收佣金、不推荐公司，结论仅供参考，不构成投保建议。</p>
+          <div class="x-start">
+            <aside class="callout" aria-label="下一步">
+              <p class="callout__head">下一步</p>
+              <p class="callout__lead"><strong>5 分钟看懂工具，学会用条款核对代理人方案。</strong></p>
+              <p class="fineprint">进去后先点「填入示例家庭」，跟着下面 8 步看一遍。</p>
+              <a class="btn" href="https://kevin8634.github.io/mingbaika/" target="_blank" rel="noopener">打开工具 →</a>
+            </aside>
+            <figure class="x-start__preview">
+              <img src="s0-home.png" alt="工具首屏：欢迎弹窗" width="780" height="1688" />
+              <figcaption>工具首屏</figcaption>
+            </figure>
+          </div>
+        </header>
+
+        <section class="section" id="what" data-nav="功能">
+          <div class="head">
+            <p class="head__eyebrow">它能帮你做什么</p>
+            <h2>算缺口、审方案、出报告，三件事。</h2>
+          </div>
+          <div class="cards">
+            <div>
+              <h3>看清缺口</h3>
+              <p>按家庭收入、负债、孩子、已有保障，算出每个人寿险、重疾、医疗、意外还差多少，以及一年保费花多少合适。</p>
+            </div>
+            <div>
+              <h3>审代理人方案</h3>
+              <p>上传条款 PDF，自动抽出等待期、保证续保、免赔额、犹豫期，与代理人说的数字逐项比对，对不上标红。</p>
+            </div>
+            <div>
+              <h3>出报告</h3>
+              <p>评分、红旗清单、理赔模拟、给代理人的追问清单，可生成长图发给家人。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="demo" data-nav="演示">
+          <div class="head">
+            <p class="head__eyebrow">在线演示</p>
+            <h2>8 步走一遍，从家庭体检到保单管家。</h2>
+          </div>
+          <div class="steps">
+            <article class="step">
+              <div class="step__intro"><p class="step__num">01</p><p class="step__eyebrow">家庭信息</p></div>
+              <div>
+                <h3>家庭体检</h3>
+                <p>填年龄、配偶、收入、负债、孩子、已有保险。演示可直接点「填入示例家庭」。</p>
+                <p class="x-focus"><b>重点看</b>每个数字旁的「怎么算的」可以展开。</p>
+                <div class="x-shots">
+                  <figure class="x-shot"><img src="s1-kyc.png" alt="第1步 家庭体检页面" width="780" height="1688" loading="lazy" /></figure>
+                </div>
+              </div>
+            </article>
+            <article class="step">
+              <div class="step__intro"><p class="step__num">02</p><p class="step__eyebrow">自动计算</p></div>
+              <div>
+                <h3>缺口与预算</h3>
+                <p>自动算出每人四类保障的缺口和建议年保费区间。</p>
+                <p class="x-focus"><b>重点看</b>顶部那句「家庭最脆弱的地方」。</p>
+                <div class="x-shots">
+                  <figure class="x-shot"><img src="s2-gap.png" alt="第2步 缺口与预算页面" width="780" height="1688" loading="lazy" /></figure>
+                </div>
+              </div>
+            </article>
+            <article class="step">
+              <div class="step__intro"><p class="step__num">03</p><p class="step__eyebrow">录入方案</p></div>
+              <div>
+                <h3>代理人方案</h3>
+                <p>录入代理人给的每个产品：险种、产品名、保额、保费，以及他口头说的保证续保年限、等待期、免赔额和承诺原话。可建多套方案对比。</p>
+                <p class="x-focus"><b>重点看</b>琥珀色「代理人口述·未核实」标签。</p>
+                <div class="x-shots">
+                  <figure class="x-shot"><img src="s3-plan.png" alt="第3步 代理人方案录入页面" width="780" height="1688" loading="lazy" /></figure>
+                </div>
+              </div>
+            </article>
+            <article class="step">
+              <div class="step__intro"><p class="step__num">04</p><p class="step__eyebrow">核对条款</p></div>
+              <div>
+                <h3>条款原文解读</h3>
+                <p>上传条款 PDF（在手机里本地读取，不上传），工具抽出条款事实表，并与代理人说法比对。</p>
+                <p class="x-focus"><b>重点看</b>红色「与条款不一致」，以及每个数字后附的条款原句。</p>
+                <div class="x-shots">
+                  <figure class="x-shot"><img src="s4-clause.png" alt="第4步 条款原文解读页面" width="780" height="1688" loading="lazy" /><figcaption>条款解读与比对</figcaption></figure>
+                  <figure class="x-shot"><img src="s4b-facts.png" alt="第4步 条款事实表与核实提示" width="780" height="1688" loading="lazy" /><figcaption>条款事实表与核实提示</figcaption></figure>
+                </div>
+              </div>
+            </article>
+            <article class="step">
+              <div class="step__intro"><p class="step__num">05</p><p class="step__eyebrow">评分报告</p></div>
+              <div>
+                <h3>方案体检报告</h3>
+                <ul class="step__pills"><li>覆盖度 <b>60</b></li><li>预算 <b>20</b></li><li>结构 <b>20</b></li></ul>
+                <p>100 分制评分，附覆盖对照表和红旗清单。可一键「生成长图」，默认隐去收入和资产金额。</p>
+                <div class="x-shots">
+                  <figure class="x-shot"><img src="s5-report.png" alt="第5步 方案体检报告评分" width="780" height="1688" loading="lazy" /><figcaption>评分与红旗清单</figcaption></figure>
+                  <figure class="x-shot"><img src="s5b-longimg.png" alt="第5步 报告长图弹窗" width="780" height="1688" loading="lazy" /><figcaption>生成长图</figcaption></figure>
+                </div>
+              </div>
+            </article>
+            <article class="step">
+              <div class="step__intro"><p class="step__num">06</p><p class="step__eyebrow">假设出险</p></div>
+              <div>
+                <h3>理赔模拟</h3>
+                <p>假设明年本人身故、确诊重疾、住院 30 万、意外伤残，看方案能赔多少、家里还差多少。</p>
+                <div class="x-shots">
+                  <figure class="x-shot"><img src="s6-claim.png" alt="第6步 理赔模拟页面" width="780" height="1688" loading="lazy" /></figure>
+                </div>
+              </div>
+            </article>
+            <article class="step">
+              <div class="step__intro"><p class="step__num">07</p><p class="step__eyebrow">追问</p></div>
+              <div>
+                <h3>代理人协作</h3>
+                <p>生成发给代理人的需求单和追问清单，代理人按格式回填后可一键导入。</p>
+                <div class="x-shots">
+                  <figure class="x-shot"><img src="s7-agent.png" alt="第7步 代理人协作页面" width="780" height="1688" loading="lazy" /></figure>
+                </div>
+              </div>
+            </article>
+            <article class="step">
+              <div class="step__intro"><p class="step__num">08</p><p class="step__eyebrow">签约之后</p></div>
+              <div>
+                <h3>保单管家</h3>
+                <p>签约后录入保单，看全家总保费、缴费与续保提醒；结婚、生子、买房时做复盘。</p>
+                <div class="x-shots">
+                  <figure class="x-shot"><img src="s8-manage.png" alt="第8步 保单管家页面" width="780" height="1688" loading="lazy" /></figure>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="real" data-nav="实战">
+          <div class="head">
+            <p class="head__eyebrow">拿到真实方案时怎么用</p>
+            <h2>先要齐材料，再逐条核对，最后书面追问。</h2>
+          </div>
+          <ul class="checklist">
+            <li><span class="checklist__item">向代理人要材料 <small>每个产品的完整条款 PDF（不是宣传彩页）、投保建议书（含现金价值表）</small></span><span class="chip chip--solid">先做</span></li>
+            <li><span class="checklist__item">核对条款上的产品全称和备案号，与合同一致</span></li>
+            <li><span class="checklist__item">原样记下口头承诺 <small>记进「代理人口头承诺」，如「0免赔」「保证续保20年」「收益3.5%」「什么病都能赔」</small></span></li>
+            <li><span class="checklist__item">逐条追问红色和琥珀色提示 <small>第 4 步所有提示逐条问代理人，要书面回复</small></span><span class="chip">要书面回复</span></li>
+            <li><span class="checklist__item">储蓄类必拿现金价值表 <small>增额终身寿、年金：用储蓄险收益计算器看回本年份和真实收益（IRR）</small></span></li>
+            <li><span class="checklist__item">记住犹豫期 <small>签约后常见 15 或 20 天，期内退保一般全额退还保费，以条款为准</small></span><span class="chip">15–20 天</span></li>
+          </ul>
+        </section>
+
+        <section class="section" id="accuracy" data-nav="实测">
+          <div class="head">
+            <p class="head__eyebrow">准确度实测 · 2026-12-23</p>
+            <h2>20 份真实条款，4 项关键事实全部抽对。</h2>
+            <p class="head__sub">11 家保险公司官网公开的条款 PDF（重疾、百万医疗、定期寿、意外、增额终身寿），在手机尺寸浏览器实测。</p>
+          </div>
+          <section class="stats">
+            <div class="stat"><span class="stat__fig">20</span><span class="stat__label">份真实条款，来自 11 家公司</span></div>
+            <div class="stat"><span class="stat__fig">80/80</span><span class="stat__label">项关键事实抽对</span></div>
+            <div class="stat"><span class="stat__fig">12/12</span><span class="stat__label">类误导说法被标出</span></div>
+            <div class="stat"><span class="stat__fig">13</span><span class="stat__label">份未调试条款复核，结果合理</span></div>
+          </section>
+          <div class="prose">
+            <p>关键事实指等待期、保证续保、免赔额、犹豫期 4 项；模拟的 12 类代理人误导说法全部被标出。</p>
+          </div>
+          <div class="aside">
+            <h3>局限</h3>
+            <p class="fineprint">抽取靠规则匹配，不等于专业审阅。表格里的免赔额、主险附加险混排的组合条款最容易出错，工具会加提示。增额寿条款本身不含现金价值表，需另向代理人索取。所有结论请对照条款原文。</p>
+          </div>
+        </section>
+
+        <section class="section" id="faq" data-nav="问答">
+          <div class="head">
+            <p class="head__eyebrow">常见问题</p>
+            <h2>用之前，大家最常问的 12 个问题。</h2>
+          </div>
+          <div class="x-faq">
+            <details><summary>为什么一切以条款为准？</summary><p>合同条款是理赔时唯一算数的依据。代理人的口头说法、宣传彩页都不写进合同，出险时保险公司只按条款原文赔。</p></details>
+            <details><summary>我的数据存在哪里？</summary><p>只存在你这台设备的浏览器里，不上传任何服务器。开启 AI 后，条款文字会从浏览器直接发给你选的模型厂商。清缓存或换手机会丢，建议定期「下载档案」。添加到桌面后，桌面版与浏览器里的数据可能不互通。</p></details>
+            <details><summary>怎么添加到手机桌面？</summary><p>iPhone 用 Safari 打开，点「分享」→「添加到主屏幕」；安卓 Chrome 点菜单 →「安装应用」或「添加到主屏幕」；在微信里打开的，先点右上角「…」→「在浏览器打开」。装好后离线也能用条款库、计算和 PDF 读取，AI 解读需要联网。</p></details>
+            <details><summary>条款 PDF 去哪找？</summary><p>最可靠的是向代理人要合同版条款；也可以去保险公司官网「公开信息披露」或中国保险行业协会条款查询。内置条款库目前只收录平安人寿 8 款，作演示与核对。</p></details>
+            <details><summary>上传后提示「扫描版 PDF」怎么办？</summary><p>扫描件没有文字层。可开启 AI 用拍照识别（可能有错字，关键数字请对照原件），或把关键条款手动粘贴进来。</p></details>
+            <details><summary>抽出来的数字能全信吗？</summary><p>不能全信。每个数字都附了条款原句，请对照原句确认；带「表格抽取，请对照原文」或「另有不保证续保字样」提示的要特别核对。</p></details>
+            <details><summary>必须开 AI 吗？要花钱吗？</summary><p>不必。缺口计算、条款抽取、比对、报告都在本地完成，不用 AI。想要 AI 逐条解读，可在「AI设置」填智谱开放平台的免费 Key（GLM-4-Flash 等免费模型，以智谱定价页为准）；免费模型高峰期可能提示「访问量过大」，稍后再试或换另一个免费模型。</p></details>
+            <details><summary>缺口和评分怎么算的？</summary><p>用常见经验法则（如重疾保额约 3–5 倍年收入、保费约占家庭收入 5–15%），每处都有「怎么算的」可展开。用来看方向，不能替代专业财务规划。</p></details>
+            <details><summary>在微信里打不开怎么办？</summary><p>用右上角「…」→「在浏览器打开」。微信内直接打开通常需要已备案的域名，目前演示版用的是境外免费托管。</p></details>
+            <details><summary>你们卖保险或推荐公司吗？</summary><p>不卖保险，不推荐任何公司或产品，不收佣金。方案对比只基于你录入的材料和条款。</p></details>
+            <details><summary>买了后悔怎么办？</summary><p>长期险一般有 15–20 天犹豫期，期内退保通常全额退还保费；短期险可能没有犹豫期。以条款为准。</p></details>
+            <details><summary>发现结果不对怎么反馈？</summary><p>把产品名、条款 PDF 来源和截图发给分享这个工具给你的人，我们会补进测试集。</p></details>
+          </div>
+        </section>
+      </main>
+      <footer class="foot">
+        <p>版本 v1.9 · 2026-12-23 · 计算为经验法则，仅供参考；一切以保险合同条款原文为准。本工具不卖保险、不收佣、不构成投保建议。</p>
+        <nav aria-label="回到各部分" data-auto></nav>
+      </footer>
+    </div>
+    <script src="hark.js"></script>
+  </body>
+</html>
