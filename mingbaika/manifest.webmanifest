@@ -1,0 +1,14 @@
+{
+  "name": "保险配置明白卡",
+  "short_name": "明白卡",
+  "description": "先看清自己的风险，再用条款原文审代理人的方案。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "zh-CN",
+  "theme_color": "#0f3a4d",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f3a4d'/%3E%3Cg transform='translate(96 96) scale(13.333)'%3E%3Cpath d='M12 2.5 4.5 5.4v6.2c0 4.6 3.1 8.4 7.5 9.9 4.4-1.5 7.5-5.3 7.5-9.9V5.4L12 2.5Z' fill='%23fff'/%3E%3Cpath d='m8.4 12.1 2.6 2.6 4.8-5' fill='none' stroke='%230f3a4d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
