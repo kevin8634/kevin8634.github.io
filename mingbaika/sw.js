@@ -1,5 +1,5 @@
 /* 保险配置明白卡 · service worker v1.8 */
-var CACHE = "bxmbk-v1.9";
+var CACHE = "bxmbk-v1.9.1";
 var PRECACHE = [
   "./",
   "index.html",

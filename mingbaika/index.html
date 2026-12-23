@@ -375,7 +375,7 @@
       </details>
 
       <footer class="x-foot">
-        <p>计算规则为常见经验法则，仅供参考；以合同条款为准。v1.9</p>
+        <p>计算规则为常见经验法则，仅供参考；以合同条款为准。v1.9.1</p>
       </footer>
     </div>
 
@@ -406,7 +406,14 @@
             <li>复制粘贴到下方</li>
             <li>点「测试连接」</li>
           </ol>
-          <p class="x-hint">GLM-4.7-Flash 与 GLM-4.6V-Flash 官方标注免费，免费款限速较紧，偶尔返回429请稍后重试；免费清单以智谱定价页为准（核对于2026-12-23）。</p>
+          <div class="x-field" style="margin-top:10px">
+            <label for="x-aiglmm">文字模型</label>
+            <select class="x-sel" id="x-aiglmm">
+              <option value="glm-4.7-flash">glm-4.7-flash（免费，默认）</option>
+              <option value="glm-4-flash-250414">glm-4-flash-250414（免费）</option>
+            </select>
+          </div>
+          <p class="x-hint">GLM-4.7-Flash 与 GLM-4.6V-Flash 官方标注免费，免费款限速较紧；GLM-4.7-Flash 繁忙时会自动改用 GLM-4-Flash 重试一次（识图不切换）。免费清单以智谱定价页为准（核对于2026-12-23）。</p>
           <div class="links" style="margin-top:8px">
             <a href="https://bigmodel.cn/usercenter/proj-mgmt/apikeys" target="_blank" rel="noopener">申请API Key</a>
             <a href="https://docs.bigmodel.cn/cn/guide/start/quick-start" target="_blank" rel="noopener">配置指南</a>
@@ -895,7 +902,7 @@
       var CL_ZERO_DED = /0\s*免赔|零免赔|没有免赔|无免赔/;
       var CL_SAVE = ["年金", "增额终身寿", "两全", "万能"];
       var AI_HEAD = "你是中立的保险条款分析师。只依据下方条款原文回答；每条结论引用原文并注明条款序号；条款未写明的标注「条款未写明」；不得采信代理人口头说法。请提取：保障责任、责任免除、等待期、健康告知、疾病定义与分组、续保条件、现金价值与回本年份、真实收益IRR，并结合以下家庭情况与保障缺口用人话说明是否合适。";
-      /* ---------- v1.9: clause fact extraction (from work/fx-v19.js) ---------- */
+      /* ---------- v1.9.1: clause fact extraction (from work/fx-v191.js) ---------- */
       function cn2n(s){ if(/^\d+$/.test(s)) return +s; var d={零:0,〇:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9}, n=0, cur=0;
         for (var i=0;i<s.length;i++){ var c=s[i]; if(c in d) cur=d[c]; else if(c==='十'){ n+=(cur||1)*10; cur=0;} else if(c==='百'){ n+=(cur||1)*100; cur=0;} } return n+cur; }
       var NUM="(\\d+|[一二三四五六七八九十百零〇两]+)";
@@ -903,9 +910,9 @@
         return String(t||"").split(/\n/).filter(function(l){ return !/(…{2,}|\.{5,}|．{3,}|·{5,})\s*\d/.test(l); }) // drop TOC lines
           .join("").replace(/[ \t\u3000]+/g,"").replace(/（\s*/g,"（"); }
       var FX=[
-       {k:"wait", res:[ new RegExp("等待期[（(]"+NUM+"[日天][）)]"), new RegExp("之日起"+NUM+"[日天][（(]?含?(第"+NUM+"[日天])?[）)]?内?为等待期"), new RegExp(NUM+"[日天][（(]含(第"+NUM+"[日天])?[）)]?内?为(本合同的)?等待期"), new RegExp("起的?"+NUM+"[日天][^。为]{0,16}为(本[^。]{0,5}的)?等待期"), new RegExp("这"+NUM+"[日天]的?时间称\\d?为等待期"), new RegExp(NUM+"[日天]的等待期"), new RegExp("等待期[为是：:]"+NUM+"[日天]"), new RegExp("起"+NUM+"[日天][（(]?[含不]*含?[）)]?[内后]，?因[^。]{0,14}(意外伤害(事故)?以外|疾病)") ]},
-       {k:"cool", res:[ new RegExp("有"+NUM+"日的犹豫期"), new RegExp(NUM+"日[（(]即犹豫期"), new RegExp("享有"+NUM+"日的犹豫"), new RegExp("[提给]供?予?您?"+NUM+"日的犹豫期"), new RegExp("犹豫期[为是：:（(]?"+NUM+"[日天]"), new RegExp("起"+NUM+"日的期间") ]},
-       {k:"renew", res:[ new RegExp(NUM+"年为一个保证续保期间"), new RegExp("保证续保期间为"+NUM+"年"), new RegExp("(?<![不非])保证续保[^\\d。不非]{0,6}"+NUM+"年") ]},
+       {k:"wait", res:[ new RegExp("等待期[（(]"+NUM+"[日天][）)]"), new RegExp("之日起"+NUM+"[日天][（(]?含?(第"+NUM+"[日天])?[）)]?内?为等待期"), new RegExp(NUM+"[日天][（(]含(第"+NUM+"[日天])?[）)]?内?为(本合同的)?等待期"), new RegExp("起的?"+NUM+"[日天][^。为]{0,16}为(本[^。]{0,5}的)?等待期"), new RegExp("(这|上述)"+NUM+"[日天]的?时间称?\\d?为等待期"), new RegExp("(?:等待期|疾病观察期)[^。]{0,40}?起"+NUM+"[日天]"), new RegExp("起"+NUM+"[日天]内为疾病观察期"), new RegExp(NUM+"[日天]的等待期"), new RegExp("等待期[为是：:]"+NUM+"[日天]"), new RegExp("起"+NUM+"[日天][（(]?[含不]*含?[）)]?[内后]，?因[^。]{0,14}(意外伤害(事故)?以外|疾病)") ]},
+       {k:"cool", res:[ new RegExp("有"+NUM+"个?(?:自然)?[日天]的犹豫期"), new RegExp("起的?"+NUM+"个?(?:自然)?[日天]内?为犹豫期"), new RegExp(NUM+"日[（(]即犹豫期"), new RegExp("享有"+NUM+"日的犹豫"), new RegExp("[提给]供?予?您?"+NUM+"日的犹豫期"), new RegExp("犹豫期[为是：:（(]?"+NUM+"[日天]"), new RegExp("起"+NUM+"日的期间"), new RegExp("签收保险单后"+NUM+"日内要求解除") ]},
+       {k:"renew", res:[ new RegExp("每"+NUM+"个保险期间为保证续保期间"), new RegExp(NUM+"年为一个保证续保期间"), new RegExp("保证续保期间为"+NUM+"年"), new RegExp("(?<![不非])保证续保[^\\d。不非]{0,6}"+NUM+"年") ]},
        {k:"ded", res:[ /(年度|年)?免赔额[为是：:]?(人民币)?(\d[\d,，]*(?:\.\d+)?)(万元|元)/, /共(用|享)(\d+(?:\.\d+)?)(万元|元)的?(年度?)?免赔额/, /(\d+(?:\.\d+)?)\s*(万元|元)的?(年度|年)免赔额/ ]},
        {k:"ratio", res:[ /赔付比例[为是：:]?(\d+)%/ ]}
       ];
@@ -914,9 +921,10 @@
       function extractFacts2(text){
         var f=flatText(text), out={};
         FX.forEach(function(x){
-          for (var j=0;j<x.res.length;j++){ var m=f.match(x.res[j]); if(!m) continue; var g=grabNum(m); if(!g) continue; var v=g.v;
+          for (var j=0;j<x.res.length;j++){ var m=null, re=new RegExp(x.res[j].source,"g"), mm; while((mm=re.exec(f))){ if(x.k==="ded" && /假设|举例|例如|比如/.test(f.slice(Math.max(0,mm.index-12),mm.index))) continue; m=mm; break; } if(!m) continue; var g=grabNum(m); if(!g) continue; var v=g.v;
             if(x.k==="ded" && /万元/.test(m[0])) v*=10000;
-            if(x.k==="wait" && (v<7||v>730)) continue; if(x.k==="cool"&&(v<10||v>60)) continue; if(x.k==="renew"&&(v<2||v>100)) continue;
+            if(x.k==="ded"){ var sn=sentAt(f,m.index); if(/计划[一二三1-3]/.test(sn) && (sn.match(/免赔额/g)||[]).length>=2){ out.dedTiered=sn; break; } }
+            if(x.k==="wait" && (v<30||v>730)) continue; if(x.k==="cool"&&(v<10||v>60)) continue; if(x.k==="renew"&&(v<2||v>100)) continue;
             out[x.k]={v:v, src:sentAt(f,m.index)}; break; }
         });
         var no=f.match(/(不|非)保证续保(合同|型)?/);
@@ -940,7 +948,7 @@
         var facts = r.facts || {}, checks = [];
         [["renew", "保证续保 ", " 年"], ["wait", "等待期 ", " 天"], ["ded", "免赔额 ", " 元"]].forEach(function (c) {
           var agent = num(r[c[0]]), f = facts[c[0]];
-          if (!f || !agent) return;
+          if (!f || typeof f !== "object" || !agent) return;
           checks.push({ ok: agent === f.v, label: c[1].trim(), agent: c[1] + agent.toLocaleString("zh-CN") + c[2], src: f.src });
         });
         if (CL_ZERO_DED.test(String(r.promise || "")) && facts.ded && facts.ded.v > 0) {
@@ -990,6 +998,10 @@
         });
         h += '<p class="x-h4">条款事实表</p><div class="x-scroll"><table class="x-facts"><tbody>' + CL_FACTS.map(function (f) {
           var v = a.facts[f.k], vn = "", qx = "";
+          if (v && typeof v !== "object") v = null;
+          if (!v && f.k === "ded" && typeof a.facts.dedTiered === "string" && a.facts.dedTiered) {
+            return '<tr><th scope="row">' + f.label + '</th><td class="v">按计划分档<span class="x-vnote">以你选的保障计划为准</span></td><td class="q">“' + esc(a.facts.dedTiered) + "”</td></tr>";
+          }
           if (v && f.k === "renew" && v.mixed) {
             vn = '<span class="x-vnote">条款中另有“不保证续保”字样（多为附加险或可选责任），请核对主险</span>';
             qx = '<span class="x-qmix">“' + esc(v.mixed) + "”</span>";
@@ -1014,9 +1026,32 @@
       var AI_SECS = ["保障责任", "责任免除", "等待期", "健康告知", "疾病定义与分组", "续保条件", "现金价值与退保"];
       var AI_SCHEMA = '{"保障责任":[{"结论":"","原文":""}],"责任免除":[{"结论":"","原文":""}],"等待期":[{"结论":"","原文":""}],"健康告知":[{"结论":"","原文":""}],"疾病定义与分组":[{"结论":"","原文":""}],"续保条件":[{"结论":"","原文":""}],"现金价值与退保":[{"结论":"","原文":""}],"与代理人说法不一致":[{"代理人说法":"","条款原文":"","说明":""}],"对本家庭是否合适":"人话一段","需追问代理人":[""]}';
       function aiSys() { return AI_HEAD + "\n请严格输出JSON，不要多余文字。JSON格式：" + AI_SCHEMA; }
+      var AI_MAX = 18000;
+      var AI_SWITCH_MSG = "GLM-4.7-Flash 繁忙，已改用 GLM-4-Flash";
+      var AI_KWS = ["保险责任", "责任免除", "等待期", "观察期", "犹豫期", "续保", "免赔", "赔付比例", "现金价值", "退保", "健康告知", "如实告知", "疾病定义", "轻度", "中度", "重度", "身故", "全残", "给付"];
+      function aiExcerpt(clause) {
+        var raw = String(clause || "");
+        if (raw.length <= AI_MAX) return { text: raw, cut: false };
+        var f = flatText(raw), ss = f.match(/[^。；]+[。；]?/g) || [], keep = [];
+        ss.forEach(function (s, i) {
+          if (AI_KWS.some(function (k) { return s.indexOf(k) >= 0; })) { keep[i - 1] = keep[i] = keep[i + 1] = true; }
+        });
+        var out = "", last = -2;
+        for (var i = 0; i < ss.length; i++) {
+          if (!keep[i]) continue;
+          var add = (last >= 0 && i !== last + 1 ? "\n……\n" : "") + ss[i];
+          if (out.length + add.length > AI_MAX) { var room = AI_MAX - out.length; if (room > 40) out += add.slice(0, room); break; }
+          out += add; last = i;
+        }
+        if (!out) out = f.slice(0, AI_MAX);
+        return { text: out, cut: true };
+      }
       function aiUser(r) {
+        var ex = aiExcerpt(r.clause);
         return "【家庭情况与保障缺口】\n" + reportStep1() + "\n" + reportStep2() +
-          "\n\n【产品信息（代理人口述，未核实）】\n" + planLine(r) + "\n\n【条款原文】\n" + String(r.clause || "").slice(0, 60000);
+          "\n\n【产品信息（代理人口述，未核实）】\n" + planLine(r) +
+          (ex.cut ? "\n\n【条款原文】\n以下为按主题摘取的条款原文（非全文，不连续处以「……」分隔）：\n"
+            : "\n\n【条款原文】\n") + ex.text;
       }
       function aiParse(t) {
         var s = String(t || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
@@ -1036,7 +1071,8 @@
       }
       function aiList(v) { return Array.isArray(v) ? v : v ? [v] : []; }
       function renderAIResult(r) {
-        var o = r.ai, h = '<div class="x-aibox"><div class="x-cardhead"><h3>AI 条款解读</h3><span class="x-badge x-badge--purple">AI解读·需对照原文</span></div>';
+        var o = r.ai, h = '<div class="x-aibox"><div class="x-cardhead"><h3>AI 条款解读</h3><span class="x-badge x-badge--purple">AI解读·需对照原文</span></div>' +
+          (o.switched ? '<div class="x-flag x-flag--amber">' + AI_SWITCH_MSG + "</div>" : "");
         if (!o.data) return h + '<p class="x-note" style="margin:8px 0">AI 没有按格式返回，以下是原始回复：</p><pre class="x-airaw">' + esc(o.raw) + "</pre></div>";
         var d = o.data;
         AI_SECS.forEach(function (sec) {
@@ -1060,9 +1096,10 @@
         var r = state.plan[i];
         if (!r || !String(r.clause || "").trim()) { toast("请先粘贴条款原文"); return; }
         aiBusy[i] = true; render();
-        callAI([{ role: "system", content: aiSys() }, { role: "user", content: aiUser(r) }]).then(function (t) {
-          r.ai = { raw: t, data: aiParse(t), at: Date.now() };
-          toast(r.ai.data ? "AI 解读完成，请对照原文核对" : "AI 未按格式返回，已显示原文回复");
+        var co = {};
+        callAI([{ role: "system", content: aiSys() }, { role: "user", content: aiUser(r) }], co).then(function (t) {
+          r.ai = { raw: t, data: aiParse(t), at: Date.now(), switched: !!co.switched };
+          toast(co.switched ? AI_SWITCH_MSG : r.ai.data ? "AI 解读完成，请对照原文核对" : "AI 未按格式返回，已显示原文回复");
         }, function (e) { toast(e && e.message ? e.message : "AI 解读失败"); }).finally(function () { delete aiBusy[i]; render(); });
       }
       function aiResize(file) {
@@ -1593,7 +1630,7 @@
         done.forEach(function (r) {
           var a = analyze(r);
           L.push("「" + (r.name || "未命名") + "」");
-          L.push("  条款事实：" + CL_FACTS.map(function (f) { var v = a.facts[f.k]; return f.label + " " + (v ? factVal(f.k, v.v) : "条款未写明"); }).join("；"));
+          L.push("  条款事实：" + CL_FACTS.map(function (f) { var v = a.facts[f.k]; if (v && typeof v !== "object") v = null; return f.label + " " + (v ? factVal(f.k, v.v) : f.k === "ded" && a.facts.dedTiered ? "按计划分档（以所选保障计划为准）" : "条款未写明"); }).join("；"));
           a.checks.forEach(function (c) {
             L.push("  " + (c.ok ? "已用条款核实：" + c.label : "与条款不一致：代理人说" + c.agent + "，条款原文：“" + c.src + "”"));
           });
@@ -2714,8 +2751,9 @@
       }
 
       /* ---------- optional AI module (tool works fully without it) ---------- */
+      var GLM_MAIN = "glm-4.7-flash", GLM_FALL = "glm-4-flash-250414", GLM_MODELS = [GLM_MAIN, GLM_FALL];
       var AI_PROV = {
-        glm: { name: "智谱GLM", baseUrl: "https://bigmodel.cn/api/paas/v4", model: "glm-4.7-flash", visionModel: "glm-4.6v-flash" },
+        glm: { name: "智谱GLM", baseUrl: "https://bigmodel.cn/api/paas/v4", model: GLM_MAIN, visionModel: "glm-4.6v-flash" },
         deepseek: { name: "DeepSeek", links: [["申请API Key", "https://platform.deepseek.com/api_keys"], ["配置指南", "https://api-docs.deepseek.com/zh-cn/"]] },
         qwen: { name: "通义千问", links: [["申请API Key", "https://bailian.console.aliyun.com/"], ["配置指南", "https://help.aliyun.com/zh/model-studio/first-api-call-to-qwen"]] },
         doubao: { name: "豆包", links: [["申请API Key", "https://console.volcengine.com/ark"], ["配置指南", "https://www.volcengine.com/docs/82379/1399008"]] },
@@ -2733,7 +2771,7 @@
         if (AI.provider === "glm" && String(AI.baseUrl || "").indexOf("open.bigmodel.cn") >= 0) AI.baseUrl = AI_PROV.glm.baseUrl;
         state.ai = AI;
       }
-      function aiPreset() { var p = AI_PROV.glm; AI.baseUrl = p.baseUrl; AI.model = p.model; AI.visionModel = p.visionModel; }
+      function aiPreset() { var p = AI_PROV.glm; AI.baseUrl = p.baseUrl; AI.model = GLM_MODELS.indexOf(AI.model) >= 0 ? AI.model : p.model; AI.visionModel = p.visionModel; }
       function aiErr(msg) { var e = new Error(msg); e.human = true; return e; }
       function callAI(messages, opts) {
         opts = opts || {};
@@ -2754,14 +2792,29 @@
         function bodyMsg(t) {
           try { var j = JSON.parse(t); var m = (j && j.error && (j.error.message || j.error.msg)) || (j && j.message) || ""; return String(m || "").trim(); } catch (x) { return ""; }
         }
+        var canFall = !opts.vision && AI.provider === "glm" && body.model === GLM_MAIN;
+        function glmBusy(status, t) {
+          if (status === 429) return true;
+          var c = "", m = "";
+          try { var j = JSON.parse(t); c = String((j && j.error && j.error.code) || ""); m = String((j && j.error && (j.error.message || j.error.msg)) || (j && j.message) || ""); } catch (x) {}
+          return c === "1305" || c === "1302" || m.indexOf("访问量过大") >= 0;
+        }
         return post(base).catch(function (e) {
           var host = "";
           try { host = new URL(base).hostname; } catch (x) {}
           if (e && e.name === "TypeError" && host === "open.bigmodel.cn") {
             var alt = base.replace("//open.bigmodel.cn", "//bigmodel.cn");
-            return post(alt).then(function (r) { if (AI.baseUrl.indexOf("open.bigmodel.cn") >= 0) { AI.baseUrl = alt; try { $ai("base").value = alt; } catch (x) {} } return r; });
+            return post(alt).then(function (r) { base = alt; if (AI.baseUrl.indexOf("open.bigmodel.cn") >= 0) { AI.baseUrl = alt; try { $ai("base").value = alt; } catch (x) {} } return r; });
           }
           throw e;
+        }).then(function (r) {
+          if (!canFall || r.ok) return r;
+          return r.text().then(function (t) {
+            if (!glmBusy(r.status, t)) return new Response(t, { status: r.status });
+            canFall = false; body.model = GLM_FALL;
+            clearTimeout(tm); tm = setTimeout(function () { ctl.abort(); }, tmo);
+            return post(base).then(function (r2) { if (r2.ok) opts.switched = true; return r2; });
+          });
         }).then(function (r) {
           if (r.status === 401) return r.text().then(function (t) { var m = bodyMsg(t); throw aiErr(m ? "密钥错误：" + m.replace(/[。.]$/, "") + "。" : "密钥错误，请检查 API Key"); }, function () { throw aiErr("密钥错误，请检查 API Key"); });
           if (r.status === 429) throw aiErr("免费款限速，请稍后再试");
@@ -2791,6 +2844,7 @@
         var glm = AI.provider === "glm", lock = glm && !AI.custom;
         $ai("en").checked = !!AI.enabled; $ai("prov").value = AI.provider;
         $ai("glm").hidden = !glm; $ai("gen").hidden = glm; $ai("custom").checked = !!AI.custom;
+        $ai("glmm").value = GLM_MODELS.indexOf(AI.model) >= 0 ? AI.model : GLM_MAIN; $ai("glmm").disabled = !!AI.custom;
         $ai("base").value = AI.baseUrl || ""; $ai("model").value = AI.model || ""; $ai("vis").value = AI.visionModel || "";
         ["base", "model", "vis"].forEach(function (k) { $ai(k).readOnly = lock; });
         $ai("key").value = AI.apiKey || ""; $ai("rem").checked = !!AI.remember;
@@ -2813,6 +2867,7 @@
         if (AI.provider === "glm") aiPreset(); else { AI.baseUrl = ""; AI.model = ""; AI.visionModel = ""; }
         aiFill(); aiChanged();
       });
+      $ai("glmm").addEventListener("change", function () { AI.model = this.value; aiFill(); aiChanged(); });
       $ai("custom").addEventListener("change", function () { AI.custom = this.checked; if (!AI.custom) aiPreset(); aiFill(); aiChanged(); });
       [["base", "baseUrl"], ["model", "model"], ["vis", "visionModel"], ["key", "apiKey"]].forEach(function (p) {
         $ai(p[0]).addEventListener("input", function () { AI[p[1]] = this.value.trim(); aiChanged(); });
@@ -2821,9 +2876,10 @@
       $ai("test").addEventListener("click", function () {
         var btn = this, res = $ai("res");
         btn.disabled = true; res.style.color = "var(--text-secondary)"; res.textContent = "正在测试…";
-        callAI([{ role: "user", content: "请只回复：连接成功" }]).then(function (t) {
+        var co = {};
+        callAI([{ role: "user", content: "请只回复：连接成功" }], co).then(function (t) {
           aiOK = true; AI.enabled = true; $ai("en").checked = true;
-          res.style.color = "var(--x-green)"; res.textContent = "✓ 连接成功：" + String(t).trim().slice(0, 60);
+          res.style.color = "var(--x-green)"; res.textContent = (co.switched ? AI_SWITCH_MSG + "。" : "") + "✓ 连接成功：" + String(t).trim().slice(0, 60);
         }, function (e) {
           aiOK = false; res.style.color = "var(--x-red)"; res.textContent = "✕ " + (e && e.message ? e.message : "连接失败");
         }).finally(function () { btn.disabled = false; aiChip(); render(); autosave(); });
