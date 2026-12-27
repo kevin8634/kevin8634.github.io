@@ -356,6 +356,31 @@
       .x-qrov .x-qr__cap { font: var(--weight-medium) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-on-surface); }
       .x-qrov .x-qr__url { font-size: var(--fs-body); }
       .x-aud .x-qr, .x-aud .x-qrcorner, .x-aud .x-qrov { display: none !important; }
+
+      /* s09 两个演示案例：分段切换 + 对账小工具 */
+      .x-seg { gap: var(--space-2); }
+      .x-tabpanel { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+      .x-rc .table-wrap { min-width: 0; }
+      .x-rc caption { font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); }
+      .x-rc tr[data-st="ok"] { --x-c: var(--color-success); }
+      .x-rc tr[data-st="diff"] { --x-c: var(--color-warn); }
+      .x-rc tr[data-st="miss"] { --x-c: var(--fill-system-red); }
+      .x-rc tbody tr > th:first-child { transition: box-shadow var(--motion-base) var(--ease-out), padding var(--motion-base) var(--ease-out); }
+      .x-rc tr[data-st] > th:first-child { padding-left: var(--space-3); box-shadow: inset 3px 0 0 var(--x-c); }
+      .x-rc tr[data-st="diff"] td.num, .x-rc tr[data-st="miss"] td.num { color: var(--x-c); }
+      .x-rc th small.x-rc__st { color: var(--x-c); font-weight: var(--weight-medium); }
+      #rcBtn { align-self: flex-start; background: var(--color-on-surface); color: var(--color-surface); border-color: transparent; }
+      #rcBtn:hover { box-shadow: inset 0 0 0 100px rgba(11, 11, 15, .08); }
+      .x-rc__sum .breakdown { margin: 0; }
+      .x-rc__sum ul { list-style: none; padding: 0; }
+      .x-rc__sum li { padding-left: var(--space-3); box-shadow: inset 3px 0 0 var(--x-c); }
+      .x-rc__sum li[data-st="diff"] { --x-c: var(--color-warn); }
+      .x-rc__sum li[data-st="miss"] { --x-c: var(--fill-system-red); }
+      @media (max-width: 599px) {
+        .x-rc tbody tr[data-st] { padding-left: var(--space-3); box-shadow: inset 3px 0 0 var(--x-c); }
+        .x-rc tbody tr[data-st] > th:first-child { padding-left: 0; box-shadow: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { .x-rc tbody tr > th:first-child { transition: none; } }
     </style>
   </head>
   <body class="x-deckmode">
@@ -644,23 +669,74 @@
           <aside class="x-notes">14:50–15:00</aside>
         </section>
 
-        <section class="x-slide" id="s09" data-title="演示③一句话做工具" data-time="15:00–15:10">
+        <section class="x-slide" id="s09" data-title="演示③一句话做工具" data-time="15:00–15:10" data-aud>
           <div class="x-inner">
             <div class="head"><p class="head__eyebrow">演示③ · Vibe Coding</p><h2>一句话，做出一个<em>能用的小工具</em>。</h2></div>
-            <aside class="callout" aria-label="需求原文">
-              <p class="callout__head">需求原文</p>
-              <p class="callout__lead"><strong>“帮我做一个报销单计算器，输入金额和类别，自动按类别汇总。”</strong></p>
-            </aside>
-            <div class="pair">
-              <div class="x-form x-d3">
-                <div id="d3Rows" class="x-tool"></div>
-                <button class="btn" type="button" id="d3Add">＋ 加一行</button>
+            <div class="links x-seg" role="tablist" aria-label="演示案例">
+              <button class="btn x-on" type="button" role="tab" id="tab09a" aria-controls="s09a" aria-selected="true">报销单计算器</button>
+              <button class="btn" type="button" role="tab" id="tab09b" aria-controls="s09b" aria-selected="false" tabindex="-1">对账小工具</button>
+            </div>
+            <div class="x-tabpanel" id="s09a" role="tabpanel" aria-labelledby="tab09a">
+              <aside class="callout" aria-label="需求原文">
+                <p class="callout__head">需求原文</p>
+                <p class="callout__lead"><strong>“帮我做一个报销单计算器，输入金额和类别，自动按类别汇总。”</strong></p>
+              </aside>
+              <div class="pair">
+                <div class="x-form x-d3">
+                  <div id="d3Rows" class="x-tool"></div>
+                  <button class="btn" type="button" id="d3Add">＋ 加一行</button>
+                </div>
+                <div class="breakdown"><dl id="d3Sum"></dl><p class="fineprint">示例金额为虚构。</p></div>
               </div>
-              <div class="breakdown"><dl id="d3Sum"></dl><p class="fineprint">示例金额为虚构。</p></div>
+            </div>
+            <div class="x-tabpanel x-rc" id="s09b" role="tabpanel" aria-labelledby="tab09b" hidden>
+              <aside class="callout" aria-label="需求原文">
+                <p class="callout__head">需求原文</p>
+                <p class="callout__lead"><strong>“帮我做一个对账小工具：把银行流水和系统账单贴进来，自动找出对不上的记录。”</strong></p>
+              </aside>
+              <div class="pair">
+                <div class="table-wrap">
+                  <table id="rcBank">
+                    <caption>银行流水</caption>
+                    <thead><tr><th scope="col">日期</th><th scope="col">对方</th><th scope="col">金额</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row">2026/12/01</th><td>星河文化传媒</td><td class="num">12,500.00</td></tr>
+                      <tr><th scope="row">2026/12/02</th><td>顺达物流</td><td class="num">3,260.00</td></tr>
+                      <tr><th scope="row">2026/12/03</th><td>云杉办公用品</td><td class="num">1,280.00</td></tr>
+                      <tr><th scope="row">2026/12/04</th><td>青禾餐饮</td><td class="num">860.00</td></tr>
+                      <tr><th scope="row">2026/12/05</th><td>博远科技</td><td class="num">25,000.00</td></tr>
+                      <tr><th scope="row">2026/12/08</th><td>中国移动</td><td class="num">399.00</td></tr>
+                      <tr><th scope="row">2026/12/09</th><td>银行手续费</td><td class="num">15.00</td></tr>
+                      <tr><th scope="row">2026/12/10</th><td>恒信物业</td><td class="num">4,800.00</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="table-wrap">
+                  <table id="rcSys">
+                    <caption>系统账单</caption>
+                    <thead><tr><th scope="col">日期</th><th scope="col">对方</th><th scope="col">金额</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row">12-01</th><td>星河文化传媒</td><td class="num">12,500.00</td></tr>
+                      <tr><th scope="row">12-03</th><td>云杉办公用品</td><td class="num">1,208.00</td></tr>
+                      <tr><th scope="row">12-02</th><td>顺达物流</td><td class="num">3,260.00</td></tr>
+                      <tr><th scope="row">12-04</th><td>青禾餐饮</td><td class="num">860.00</td></tr>
+                      <tr><th scope="row">12-05</th><td>博远科技</td><td class="num">25,000.00</td></tr>
+                      <tr><th scope="row">12-10</th><td>恒信物业</td><td class="num">4,800.00</td></tr>
+                      <tr><th scope="row">12-08</th><td>中国移动</td><td class="num">399.00</td></tr>
+                      <tr><th scope="row">12-11</th><td>明川贸易<small>客户回款，待到账</small></td><td class="num">3,600.00</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <button class="btn" type="button" id="rcBtn">开始对账</button>
+              <div class="x-out x-rc__sum" id="rcOut" aria-live="polite" hidden></div>
+              <p class="fineprint">示例数据为虚构。现场可以换成你自己的表格。</p>
             </div>
           </div>
           <aside class="x-notes">15:00–15:10
-这是接单和产品化的起点。</aside>
+这是接单和产品化的起点。
+按签到岗位选：财务/行政/销售多→对账小工具；其他→报销单计算器。先念需求原文，再现场让AI写，网页结果做断网备份。可提到更多日常场景：排班表生成、合同关键信息提取、客户跟进提醒、周报自动汇总。
+切换：按 1 报销单计算器，按 2 对账小工具。</aside>
         </section>
 
         <section class="x-slide" id="s10" data-title="茶歇" data-time="15:10–15:20">
@@ -1124,6 +1200,108 @@
         $("d3Rows").addEventListener("input", d3); $("d3Rows").addEventListener("change", d3);
         $("d3Add").onclick = function () { d3Row(null, "交通"); d3(); };
         d3Row(35, "交通"); d3Row(128, "餐饮"); d3Row(46.5, "交通"); d3Row(399, "住宿"); d3();
+
+        /* s09 案例切换：点按钮，或在 s09 按 1 / 2 */
+        var tabs = [$("tab09a"), $("tab09b")], panes = [$("s09a"), $("s09b")];
+        function tab09(i) {
+          tabs.forEach(function (t, k) {
+            var on = k === i;
+            t.classList.toggle("x-on", on); t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1;
+            panes[k].hidden = !on;
+          });
+        }
+        tabs.forEach(function (t, i) {
+          t.onclick = function () { tab09(i); };
+          t.addEventListener("keydown", function (e) {
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); var j = 1 - i; tab09(j); tabs[j].focus(); }
+          });
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.metaKey || e.ctrlKey || e.altKey || AUD) return;
+          if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+          if ((e.key === "1" || e.key === "2") && $("s09").classList.contains("is-on")) tab09(+e.key - 1);
+        });
+
+        /* s09 对账小工具：读两张表 → 清洗（日期归一、金额转数字）→ 按 日期+对方+金额 匹配 */
+        var money2 = function (n) { return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+        function normDate(s) {
+          var m = /(\d{1,2})\D+(\d{1,2})\s*$/.exec(s.trim());
+          return m ? pad(+m[1]) + "-" + pad(+m[2]) : s.trim();
+        }
+        function readRows(id) {
+          return [].map.call($(id).querySelectorAll("tbody tr"), function (tr) {
+            var c = tr.children, party = c[1].childNodes[0].textContent.trim();
+            return { tr: tr, date: normDate(c[0].textContent), party: party.replace(/\s+/g, ""), name: party, amt: Math.round(parseFloat(c[2].textContent.replace(/[^\d.\-]/g, "")) * 100), st: null };
+          });
+        }
+        function reconcile() {
+          var bank = readRows("rcBank"), sys = readRows("rcSys"), diffs = [], matched = 0;
+          bank.forEach(function (b) {
+            var s = sys.filter(function (x) { return !x.st && x.date === b.date && x.party === b.party && x.amt === b.amt; })[0];
+            if (s) { b.st = s.st = "ok"; matched++; }
+          });
+          bank.forEach(function (b) {
+            if (b.st) return;
+            var s = sys.filter(function (x) { return !x.st && x.date === b.date && x.party === b.party; })[0];
+            if (s) { b.st = s.st = "diff"; diffs.push({ b: b, s: s, gap: Math.abs(b.amt - s.amt) / 100 }); }
+          });
+          var bankOnly = bank.filter(function (b) { return !b.st; }), sysOnly = sys.filter(function (s) { return !s.st; });
+          bankOnly.concat(sysOnly).forEach(function (r) { r.st = "miss"; });
+          return { bank: bank, sys: sys, matched: matched, diffs: diffs, bankOnly: bankOnly, sysOnly: sysOnly };
+        }
+        var ST = { ok: "已匹配", diff: "金额不符", miss: "单边记录" }, rcTimers = [], rcDone = false;
+        function rcReset() {
+          rcTimers.forEach(clearTimeout); rcTimers = [];
+          [].forEach.call(document.querySelectorAll("#s09b tbody tr"), function (tr) {
+            tr.removeAttribute("data-st");
+            var s = tr.querySelector(".x-rc__st"); if (s) s.remove();
+          });
+          $("rcOut").hidden = true; $("rcOut").innerHTML = "";
+          $("rcBtn").textContent = "开始对账"; $("rcBtn").disabled = false; rcDone = false;
+        }
+        function rcSummary(r) {
+          var out = $("rcOut"); out.innerHTML = "";
+          out.appendChild(el("h3", "", "对账结果"));
+          var bd = el("div", "breakdown"), dl = el("dl");
+          var gap = r.diffs.reduce(function (a, d) { return a + d.gap; }, 0);
+          [["已匹配", r.matched + " 笔", ""], ["金额不符", r.diffs.length + " 笔", r.diffs.length ? "差额 " + money2(gap) : ""], ["仅银行", r.bankOnly.length + " 笔", "银行有、系统无"], ["仅系统", r.sysOnly.length + " 笔", "系统有、银行无"]].forEach(function (x) {
+            var row = el("div", "row"), dt = el("dt", "", x[0]);
+            if (x[2]) dt.appendChild(el("small", "", x[2]));
+            row.appendChild(dt); row.appendChild(el("dd", "", x[1])); dl.appendChild(row);
+          });
+          bd.appendChild(dl); out.appendChild(bd);
+          var ul = el("ul");
+          r.diffs.forEach(function (d) {
+            var li = el("li", "", d.b.date + " " + d.b.name + "：银行 " + money2(d.b.amt / 100) + "，系统 " + money2(d.s.amt / 100) + "，差 " + money2(d.gap) + "。核对凭证，确认 " + money2(d.b.amt / 100) + " 还是 " + money2(d.s.amt / 100) + "。");
+            li.dataset.st = "diff"; ul.appendChild(li);
+          });
+          r.bankOnly.forEach(function (b) {
+            var li = el("li", "", b.date + " " + b.name + " " + money2(b.amt / 100) + "（仅银行）：" + (/手续费/.test(b.name) ? "补记银行手续费。" : "查明来源后补记到系统。"));
+            li.dataset.st = "miss"; ul.appendChild(li);
+          });
+          r.sysOnly.forEach(function (s) {
+            var li = el("li", "", s.date + " " + s.name + " " + money2(s.amt / 100) + "（仅系统）：跟进客户回款，到账后再核销。");
+            li.dataset.st = "miss"; ul.appendChild(li);
+          });
+          if (ul.children.length) out.appendChild(ul);
+          out.hidden = false;
+        }
+        $("rcBtn").onclick = function () {
+          if (rcDone) { rcReset(); return; }
+          var r = reconcile(), btn = this, rows = [], n = Math.max(r.bank.length, r.sys.length);
+          for (var i = 0; i < n; i++) { if (r.bank[i]) rows.push(r.bank[i]); if (r.sys[i]) rows.push(r.sys[i]); }
+          var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches, step = still ? 0 : 90;
+          btn.disabled = true; btn.textContent = "对账中…";
+          rows.forEach(function (x, k) {
+            rcTimers.push(setTimeout(function () {
+              x.tr.setAttribute("data-st", x.st);
+              x.tr.querySelector("th").appendChild(el("small", "x-rc__st", ST[x.st]));
+            }, k * step));
+          });
+          rcTimers.push(setTimeout(function () {
+            rcSummary(r); rcDone = true; btn.disabled = false; btn.textContent = "重置";
+          }, rows.length * step + (still ? 0 : 120)));
+        };
 
         /* s10 茶歇倒计时 */
         var left = 600, bt = null;
