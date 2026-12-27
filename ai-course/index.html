@@ -349,7 +349,7 @@
       .x-qrcorner .x-qrcard { width: 100%; padding: var(--space-2); border-radius: var(--r-md); }
       .x-qrcorner span { font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-body); }
       .x-deck.x-sp-on .x-qrcorner { right: var(--space-4); }
-      .x-deckmode .x-slide[data-aud] { padding-bottom: calc(120px + var(--space-8)); }
+      .x-deckmode .x-slide[data-aud] { padding-right: calc(var(--gutter) + 150px); }
       .x-qrov { position: fixed; inset: 0; z-index: 40; display: none; place-content: center; justify-items: center; gap: var(--space-4); padding: var(--gutter); background: rgb(0 0 0 / .78); text-align: center; cursor: pointer; }
       .x-qrov.is-on { display: grid; }
       .x-qrov .x-qrcard { width: min(70vh, 80vw); padding: var(--space-6); border-radius: var(--r-xl); }
@@ -416,6 +416,79 @@
         .x-inv__tk.is-filed { translate: 0 0; }
       }
       @media (prefers-reduced-motion: reduce) { .x-inv__tk { transition: none; } .x-inv tbody tr { animation: none; } }
+      .x-inv__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+      .x-inv__bar #invBtn { align-self: center; }
+      .x-big__sub { display: block; font-size: 0.6em; }
+      #s02 .x-inner > .head .head__sub { max-width: none; }
+
+      /* ===== 投屏模式版式收紧：每屏不超过视口（观众模式不受影响） ===== */
+      .x-deckmode :is(#s03, #s05, #s08, #s09, #s12) .x-inner { gap: var(--space-4); }
+      .x-deckmode :is(#s03, #s05, #s08, #s09, #s12) .x-inner > .head h2 { font-size: min(var(--fs-hero), 7vh); }
+      .x-deckmode #s17 .x-big__sub { white-space: nowrap; }
+
+      /* s03 签到：两张图表限高 */
+      .x-deckmode #s03 .chart__canvas { height: min(400px, 32vh); }
+
+      /* s05 三条路：案例卡与脚注收紧 */
+      .x-deckmode #s05 .x-cols > div { gap: var(--space-2); }
+      .x-deckmode #s05 .x-cols > div::before { font-size: clamp(32px, 3vw, 48px); }
+      .x-deckmode #s05 .x-cols .x-case__logic { font: var(--weight-medium) var(--size-small)/var(--lh-label) var(--sans); }
+      .x-deckmode #s05 .x-cols li { padding: var(--space-1) 0; line-height: var(--lh-label); }
+      .x-deckmode #s05 .x-cols .x-case__more { padding-top: var(--space-2); line-height: var(--lh-label); }
+      .x-deckmode #s05 .x-cols .x-case__by { padding-top: var(--space-2); }
+      .x-deckmode #s05 .x-casebar { flex-wrap: nowrap; }
+      .x-deckmode #s05 .x-casebar .fineprint { flex: 1 1 0; min-width: 0; }
+      .x-deckmode #s05 #caseBtn { flex-shrink: 0; white-space: nowrap; }
+      .x-deckmode #s05 .chart__canvas { height: min(280px, 24vh); }
+
+      /* s08 演示②：表格行高收紧 */
+      .x-deckmode #s08 th, .x-deckmode #s08 td { padding-block: var(--space-1); }
+      .x-deckmode #s08 th small { display: inline; margin: 0 0 0 var(--space-2); }
+      .x-deckmode #s08 .chart__canvas { height: min(280px, 24vh); }
+
+      /* s12 能力自测：雷达图与行距收紧 */
+      .x-deckmode #s12 .chart__canvas { height: min(280px, 28vh); }
+      .x-deckmode #s12 .x-quiz fieldset { padding: 0; }
+      .x-deckmode #s12 .callout { padding: var(--space-3) var(--space-4); }
+
+      /* s09 演示③：更宽的工作区、小一号需求卡 */
+      .x-deckmode #s09 .x-inner { max-width: min(1400px, 100%); }
+      .x-deckmode #s09 .x-tabpanel { gap: var(--space-4); }
+      .x-deckmode #s09 .callout { padding: var(--space-3) var(--space-4); gap: var(--space-1); }
+      .x-deckmode #s09 .callout__lead { font: var(--weight-medium) var(--fs-title)/var(--lh-title) var(--sans); }
+      .x-deckmode .x-inv__work { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-5); }
+      .x-deckmode .x-inv__col { gap: var(--space-2); }
+      /* 票据：3 列紧凑小卡 */
+      .x-deckmode .x-inv__tks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); padding: var(--space-1); }
+      .x-deckmode .x-inv__tk { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px var(--space-2); padding: var(--space-2); }
+      .x-deckmode .x-inv__type { flex: 1 0 100%; }
+      .x-deckmode .x-inv__amt { font: var(--weight-bold) var(--size-small)/var(--lh-label) var(--sans); }
+      .x-deckmode .x-inv__tk.is-filed { translate: var(--space-2) 0; }
+      /* 台账表：行高收紧，序号收窄，日期不折行，开票方/状态单行省略 */
+      .x-deckmode #invLedger th, .x-deckmode #invLedger td { padding: var(--space-1) var(--space-2); white-space: nowrap; }
+      .x-deckmode #invLedger tr > :first-child { width: 1%; padding-left: 0; padding-right: var(--space-1); }
+      .x-deckmode #invLedger tr > :last-child { padding-right: 0; }
+      .x-deckmode #invLedger td:nth-child(4), .x-deckmode #invLedger td:nth-child(7) { overflow: hidden; text-overflow: ellipsis; }
+      .x-deckmode #invLedger td:nth-child(4) { max-width: 8em; }
+      .x-deckmode #invLedger td:nth-child(7) { max-width: 14em; }
+      /* 对账小工具：表格行高收紧，状态并入同一行 */
+      .x-deckmode .x-rc th, .x-deckmode .x-rc td { padding-block: var(--space-1); }
+      .x-deckmode .x-rc thead th { padding-top: 0; }
+      .x-deckmode .x-rc th small, .x-deckmode .x-rc td small { display: inline; margin: 0 0 0 var(--space-2); }
+      /* 结果卡：横向一行，小计成 chips，清单小字 */
+      .x-deckmode .x-rc__sum { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); }
+      .x-deckmode .x-rc__sum h3 { font: var(--type-tag); color: var(--color-muted); }
+      .x-deckmode .x-rc__sum .breakdown { max-width: none; }
+      .x-deckmode .x-rc__sum dl { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+      .x-deckmode .x-rc__sum .breakdown .row { display: inline-flex; align-items: baseline; gap: var(--space-2); margin: 0; padding: var(--space-1) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--r-pill); }
+      .x-deckmode .x-rc__sum .breakdown dt { font: var(--type-caption); color: var(--color-body); }
+      .x-deckmode .x-rc__sum .breakdown dt small { display: inline; margin: 0 0 0 var(--space-1); font-size: var(--size-caption); }
+      .x-deckmode .x-rc__sum .breakdown dd, .x-deckmode .x-rc__sum .breakdown .row--total dd { font: var(--weight-bold) var(--size-small)/var(--lh-label) var(--sans); color: var(--color-on-surface); }
+      .x-deckmode .x-rc__sum .breakdown .row--total { border-color: var(--color-on-surface); }
+      .x-deckmode .x-rc__sum .breakdown .row--total dt { font: var(--type-tag); color: var(--color-on-surface); }
+      .x-deckmode .x-rc__sum .x-inv__counts { margin: 0; }
+      .x-deckmode .x-rc__sum ul { flex: 1 0 100%; gap: 2px; }
+      .x-deckmode .x-rc__sum li { font: var(--type-caption); line-height: var(--lh-label); }
     </style>
   </head>
   <body class="x-deckmode">
@@ -719,7 +792,7 @@
               </aside>
               <div class="x-inv__work">
                 <div class="x-inv__col">
-                  <h3 class="x-inv__h">待整理票据 <span class="pill">9 张</span></h3>
+                  <div class="x-inv__bar"><h3 class="x-inv__h">待整理票据 <span class="pill">9 张</span></h3><button class="btn" type="button" id="invBtn">AI 整理</button></div>
                   <ol class="x-inv__tks" id="invTks">
                     <li class="x-inv__tk" data-type="高铁票" data-cat="交通" data-from="12306" data-date="2026-12-03" data-amt="354.50" data-no="20318821"><p class="x-inv__type"><span aria-hidden="true">🚄</span> 高铁票</p><p class="x-inv__from">12306</p><p class="x-inv__date">2026-12-03</p><p class="x-inv__amt">¥354.50</p><p class="x-inv__no">No. …20318821</p></li>
                     <li class="x-inv__tk" data-type="高铁票" data-cat="交通" data-from="12306" data-date="2026-12-05" data-amt="354.50" data-no="20319077"><p class="x-inv__type"><span aria-hidden="true">🚄</span> 高铁票</p><p class="x-inv__from">12306</p><p class="x-inv__date">2026-12-05</p><p class="x-inv__amt">¥354.50</p><p class="x-inv__no">No. …20319077</p></li>
@@ -741,10 +814,9 @@
                     </table>
                   </div>
                   <p class="fineprint" id="invEmpty">点「AI 整理」，票据逐张录入台账。</p>
+                  <div class="x-out x-rc__sum" id="invOut" aria-live="polite" hidden></div>
                 </div>
               </div>
-              <button class="btn" type="button" id="invBtn">AI 整理</button>
-              <div class="x-out x-rc__sum" id="invOut" aria-live="polite" hidden></div>
               <p class="fineprint">示例票据为虚构。现场用真实AI识别票据照片，网页结果做断网备份。规则：看不清不许猜，日期不许改，按发票号码查重。</p>
             </div>
             <div class="x-tabpanel" id="s09a" role="tabpanel" aria-labelledby="tab09a" hidden>
@@ -937,7 +1009,7 @@
 
         <section class="x-slide" id="s17" data-title="结束" data-time="16:50–17:00">
           <div class="x-inner">
-            <p class="x-big"><em>谢谢</em>｜自由交流 &amp; 1对1提效诊断</p>
+            <p class="x-big"><em>谢谢</em><span class="x-no">｜</span><span class="x-big__sub">自由交流 &amp; 1对1提效诊断</span></p>
             <p class="x-lede">还没登记、还有问题，手机打开继续：</p>
             <div class="x-qr x-qr--md">
               <span class="x-qrcard"><img src="qr_audience.svg" alt="手机互动页二维码" width="370" height="370" loading="lazy" /></span>
