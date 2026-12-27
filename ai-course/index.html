@@ -256,6 +256,10 @@
       .x-inner > .cards li { border-color: var(--color-line-2); }
       .x-inner > .cards .quote { font: 300 var(--fs-headline)/var(--lh-headline) var(--sans); color: var(--color-on-surface); }
       .x-inner > .cards .sub { color: var(--color-muted); }
+      .x-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+      .x-price__now { display: inline-flex; flex-direction: column; }
+      .x-price__label { font: var(--type-caption); color: var(--color-muted); }
+      .x-price__later { font: var(--type-body); color: var(--color-muted); text-decoration: line-through; }
       /* 编号 01/02/03 大号细体在上 */
       .x-cols { counter-reset: col; }
       .x-cols > div { counter-increment: col; display: flex; flex-direction: column; gap: var(--space-3); }
@@ -728,7 +732,7 @@
 
         <section class="x-slide" id="s14" data-title="课程介绍" data-time="16:00–16:15">
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">下一步</p><h2>按你想走多远，选<em>一级台阶</em>。</h2></div>
+            <div class="head"><p class="head__eyebrow">下一步</p><h2>不是给你一句提示词，是<em>陪你把自己的工作改造完</em>。</h2></div>
             <div class="cards">
               <div>
                 <h3>AI提效交流群</h3>
@@ -737,22 +741,20 @@
               </div>
               <div>
                 <h3>AI工作提效陪跑营 <span class="chip chip--solid">主推</span></h3>
-                <p class="quote" data-price="boost">现场公布</p>
-                <ul><li>4周，每周1次线下交流实操课</li><li>作业点评 + 群内答疑</li><li>结营交付一个自己的提效流程</li></ul>
+                <p class="quote x-price" data-price="boost">¥1,480</p>
+                <ul><li>针对你自己的岗位和真实工作定制，不是通用模板</li><li>4周，每周1次线下交流实操课，带着你手头的活来做</li><li>每周作业一对一点评，群内随时答疑</li><li>结营时，你的一项真实工作已经用AI跑通</li></ul>
                 <p class="sub">适合想在本职工作里快速见效的人。</p>
               </div>
               <div>
                 <h3>AI技能变现实战营 <span class="chip">进阶</span></h3>
-                <p class="quote" data-price="camp">现场公布</p>
-                <ul><li>6–8周，从选方向到接第一单或上线第一个产品</li><li>作品打磨 + 1对1指导</li></ul>
+                <p class="quote x-price" data-price="camp">¥3,980</p>
+                <ul><li>6–8周，从选方向到接第一单或上线第一个产品</li><li>作品打磨 + 1对1指导</li><li>同样基于你自己的技能和资源定制路线</li></ul>
                 <p class="sub">适合想做副业或转型的人。</p>
               </div>
             </div>
-            <aside class="callout" aria-label="现场福利"><p class="callout__head">现场福利</p><p class="callout__lead"><strong id="perk">现场报名享早鸟价，名额有限</strong></p></aside>
+            <aside class="callout" aria-label="为什么是陪跑"><p class="callout__head">为什么是陪跑</p><p class="callout__lead">课上学会不难，难的是回到工位还能用起来。<strong>陪跑营每周盯着你自己的工作推进，直到跑通为止。</strong></p><p class="fineprint" id="perk">今天现场报名享现场价，课后报名按课后价。</p></aside>
           </div>
-          <aside class="x-notes">16:00–16:15
-讲适合谁、交付什么，不硬推。
-价格与福利文字在代码顶部常量 PRICES / PERK 里改。</aside>
+          <aside class="x-notes">16:00–16:15 讲清楚陪跑和普通课的区别：不是听完就散，是围绕每个人自己的工作定制，每周线下实操、作业点评，直到跑通。只报两个价：现场价和课后价，不硬推。价格在代码常量 PRICES 里改。</aside>
         </section>
 
         <section class="x-slide" id="s15" data-title="报名意向登记" data-time="16:15–16:20" data-aud>
@@ -999,8 +1001,12 @@
     <script src="hark-charts.js"></script>
     <script>
       /* ===== 可改：课程价格与现场福利 ===== */
-      var PRICES = { group: "免费", boost: "现场公布", camp: "现场公布" };
-      var PERK = "现场报名享早鸟价，名额有限";
+      var PRICES = {
+        group: "免费",
+        boost: { onsite: 1480, later: 1980 },
+        camp: { onsite: 3980, later: 4980 }
+      };
+      var PERK = "今天现场报名享现场价，课后报名按课后价。";
     </script>
     <script>
       (function () {
@@ -1014,7 +1020,18 @@
         var AUD = XDeck.aud;
 
         /* 价格与福利 */
-        [].forEach.call(document.querySelectorAll("[data-price]"), function (e) { if (PRICES[e.dataset.price]) e.textContent = PRICES[e.dataset.price]; });
+        [].forEach.call(document.querySelectorAll("[data-price]"), function (e) {
+          var p = PRICES[e.dataset.price];
+          if (!p) return;
+          if (typeof p !== "object") { e.textContent = p; return; }
+          var yuan = function (n) { return "¥" + Math.round(n).toLocaleString("en-US"); };
+          e.textContent = "";
+          var now = el("span", "x-price__now");
+          now.appendChild(el("span", null, yuan(p.onsite)));
+          now.appendChild(el("span", "x-price__label", "现场报名"));
+          e.appendChild(now);
+          if (p.later) e.appendChild(el("s", "x-price__later", "课后 " + yuan(p.later)));
+        });
         $("perk").textContent = PERK;
 
         /* 表格小工具 */
