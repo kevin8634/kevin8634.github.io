@@ -381,6 +381,41 @@
         .x-rc tbody tr[data-st] > th:first-child { padding-left: 0; box-shadow: none; }
       }
       @media (prefers-reduced-motion: reduce) { .x-rc tbody tr > th:first-child { transition: none; } }
+
+      /* s09 发票报销台账：纸色票据 → 台账 */
+      .x-inv { --x-paper: color-mix(in srgb, var(--color-on-surface) 90%, var(--color-warn) 10%); }
+      .x-inv__work { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-6); align-items: start; }
+      @media (max-width: 1099px) { .x-inv__work { grid-template-columns: minmax(0, 1fr); } }
+      .x-inv__col { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+      .x-inv__h { display: flex; align-items: center; gap: var(--space-2); font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); }
+      .x-inv__tks { list-style: none; margin: 0; padding: var(--space-2); display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-4) var(--space-3); }
+      .x-inv__tk { background: var(--x-paper); color: var(--color-surface); border-radius: var(--r-sm); padding: var(--space-3); display: grid; gap: 2px; min-width: 0; rotate: -1.5deg; box-shadow: 0 1px 0 var(--color-line); transition: opacity var(--motion-slow) var(--ease-out), translate var(--motion-slow) var(--ease-out), scale var(--motion-slow) var(--ease-out); }
+      .x-inv__tk:nth-child(3n+2) { rotate: 1.2deg; }
+      .x-inv__tk:nth-child(3n) { rotate: -0.6deg; }
+      .x-inv__tk:nth-child(4n) { rotate: 1.8deg; }
+      .x-inv__tk p { margin: 0; overflow-wrap: anywhere; }
+      .x-inv__type { font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); padding-bottom: var(--space-1); border-bottom: 1px dashed currentColor; margin-bottom: var(--space-1) !important; }
+      .x-inv__from, .x-inv__date { font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); }
+      .x-inv__amt { font: var(--weight-bold) var(--fs-body)/var(--lh-body) var(--sans); font-variant-numeric: tabular-nums; }
+      .x-inv__no { font: var(--weight-regular) var(--fs-label)/var(--lh-label) "Geist Mono", monospace; }
+      .x-inv__blur { filter: blur(1.6px); }
+      .x-inv__tk.is-filed { opacity: .3; translate: var(--space-4) 0; scale: .95; }
+      .x-inv tbody tr { animation: x-in var(--motion-in) var(--ease-out) both; }
+      .x-inv tbody tr[data-st="dup"] > * { color: var(--color-muted); }
+      .x-inv tbody tr[data-st="dup"] td.num { text-decoration: line-through; }
+      .x-inv tbody tr[data-st="date"] td.x-inv__warn, .x-inv tbody tr[data-st="date"] td.num { color: var(--color-warn); }
+      .x-inv__st { font-weight: var(--weight-medium); }
+      .x-inv tr[data-st="ok"] .x-inv__st { color: var(--color-success); }
+      .x-inv tr[data-st="blur"] .x-inv__st, .x-inv tr[data-st="date"] .x-inv__st { color: var(--color-warn); }
+      .x-inv tr[data-st="dup"] .x-inv__st { color: var(--fill-system-red); }
+      #invBtn { align-self: flex-start; background: var(--color-on-surface); color: var(--color-surface); border-color: transparent; }
+      #invBtn:hover { box-shadow: inset 0 0 0 100px rgba(11, 11, 15, .08); }
+      .x-inv__counts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+      @media (max-width: 599px) {
+        .x-inv__tks { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--space-1); }
+        .x-inv__tk.is-filed { translate: 0 0; }
+      }
+      @media (prefers-reduced-motion: reduce) { .x-inv__tk { transition: none; } .x-inv tbody tr { animation: none; } }
     </style>
   </head>
   <body class="x-deckmode">
@@ -673,10 +708,46 @@
           <div class="x-inner">
             <div class="head"><p class="head__eyebrow">演示③ · Vibe Coding</p><h2>一句话，做出一个<em>能用的小工具</em>。</h2></div>
             <div class="links x-seg" role="tablist" aria-label="演示案例">
-              <button class="btn x-on" type="button" role="tab" id="tab09a" aria-controls="s09a" aria-selected="true">报销单计算器</button>
+              <button class="btn x-on" type="button" role="tab" id="tab09c" aria-controls="s09c" aria-selected="true">发票报销台账</button>
               <button class="btn" type="button" role="tab" id="tab09b" aria-controls="s09b" aria-selected="false" tabindex="-1">对账小工具</button>
+              <button class="btn" type="button" role="tab" id="tab09a" aria-controls="s09a" aria-selected="false" tabindex="-1">报销单计算器</button>
             </div>
-            <div class="x-tabpanel" id="s09a" role="tabpanel" aria-labelledby="tab09a">
+            <div class="x-tabpanel x-inv" id="s09c" role="tabpanel" aria-labelledby="tab09c">
+              <aside class="callout" aria-label="需求原文">
+                <p class="callout__head">需求原文</p>
+                <p class="callout__lead"><strong>“年底报销：我把一堆发票拍照丢进来，帮我整理成报销台账，自动查重，看不清的别瞎猜。”</strong></p>
+              </aside>
+              <div class="x-inv__work">
+                <div class="x-inv__col">
+                  <h3 class="x-inv__h">待整理票据 <span class="pill">9 张</span></h3>
+                  <ol class="x-inv__tks" id="invTks">
+                    <li class="x-inv__tk" data-type="高铁票" data-cat="交通" data-from="12306" data-date="2026-12-03" data-amt="354.50" data-no="20318821"><p class="x-inv__type"><span aria-hidden="true">🚄</span> 高铁票</p><p class="x-inv__from">12306</p><p class="x-inv__date">2026-12-03</p><p class="x-inv__amt">¥354.50</p><p class="x-inv__no">No. …20318821</p></li>
+                    <li class="x-inv__tk" data-type="高铁票" data-cat="交通" data-from="12306" data-date="2026-12-05" data-amt="354.50" data-no="20319077"><p class="x-inv__type"><span aria-hidden="true">🚄</span> 高铁票</p><p class="x-inv__from">12306</p><p class="x-inv__date">2026-12-05</p><p class="x-inv__amt">¥354.50</p><p class="x-inv__no">No. …20319077</p></li>
+                    <li class="x-inv__tk" data-type="打车" data-cat="交通" data-from="滴滴出行" data-date="2026-12-03" data-amt="46.80" data-no="55120403"><p class="x-inv__type"><span aria-hidden="true">🚕</span> 打车</p><p class="x-inv__from">滴滴出行</p><p class="x-inv__date">2026-12-03</p><p class="x-inv__amt">¥46.80</p><p class="x-inv__no">No. …55120403</p></li>
+                    <li class="x-inv__tk" data-type="打车" data-cat="交通" data-from="滴滴出行" data-date="2026-12-05" data-amt="52.30" data-no="55120988"><p class="x-inv__type"><span aria-hidden="true">🚕</span> 打车</p><p class="x-inv__from">滴滴出行</p><p class="x-inv__date">2026-12-05</p><p class="x-inv__amt">¥52.30</p><p class="x-inv__no">No. …55120988</p></li>
+                    <li class="x-inv__tk" data-type="住宿" data-cat="住宿" data-from="福州某酒店" data-date="2026-12-03" data-amt="688.00" data-no="77001256"><p class="x-inv__type"><span aria-hidden="true">🏨</span> 住宿</p><p class="x-inv__from">福州某酒店</p><p class="x-inv__date">2026-12-03</p><p class="x-inv__amt">¥688.00</p><p class="x-inv__no">No. …77001256</p></li>
+                    <li class="x-inv__tk" data-type="餐饮" data-cat="餐饮" data-from="某餐厅" data-date="2026-12-04" data-amt="236.00" data-no="31008842"><p class="x-inv__type"><span aria-hidden="true">🍽️</span> 餐饮</p><p class="x-inv__from">某餐厅</p><p class="x-inv__date">2026-12-04</p><p class="x-inv__amt">¥236.00</p><p class="x-inv__no">No. …31008842</p></li>
+                    <li class="x-inv__tk" data-type="餐饮" data-cat="餐饮" data-from="某餐厅" data-date="2026-12-04" data-amt="236.00" data-no="31008842"><p class="x-inv__type"><span aria-hidden="true">🍽️</span> 餐饮</p><p class="x-inv__from">某餐厅</p><p class="x-inv__date">2026-12-04</p><p class="x-inv__amt">¥236.00</p><p class="x-inv__no">No. …31008842</p></li>
+                    <li class="x-inv__tk" data-type="快递" data-cat="快递" data-from="顺丰" data-date="2026-12-06" data-amt="1?8.00" data-no="66090145"><p class="x-inv__type"><span aria-hidden="true">📦</span> 快递</p><p class="x-inv__from">顺丰</p><p class="x-inv__date">2026-12-06</p><p class="x-inv__amt x-inv__blur" aria-label="金额看不清：¥1?8.00">¥1?8.00</p><p class="x-inv__no">No. …66090145</p></li>
+                    <li class="x-inv__tk" data-type="办公用品" data-cat="办公用品" data-from="某文具店" data-date="2026-11-31" data-amt="129.00" data-no="88120067"><p class="x-inv__type"><span aria-hidden="true">✏️</span> 办公用品</p><p class="x-inv__from">某文具店</p><p class="x-inv__date">2026-11-31</p><p class="x-inv__amt">¥129.00</p><p class="x-inv__no">No. …88120067</p></li>
+                  </ol>
+                </div>
+                <div class="x-inv__col">
+                  <h3 class="x-inv__h">报销台账</h3>
+                  <div class="table-wrap">
+                    <table id="invLedger">
+                      <thead><tr><th scope="col">序号</th><th scope="col">日期</th><th scope="col">类型</th><th scope="col">开票方</th><th scope="col">发票号码</th><th scope="col">金额</th><th scope="col">状态</th></tr></thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                  <p class="fineprint" id="invEmpty">点「AI 整理」，票据逐张录入台账。</p>
+                </div>
+              </div>
+              <button class="btn" type="button" id="invBtn">AI 整理</button>
+              <div class="x-out x-rc__sum" id="invOut" aria-live="polite" hidden></div>
+              <p class="fineprint">示例票据为虚构。现场用真实AI识别票据照片，网页结果做断网备份。规则：看不清不许猜，日期不许改，按发票号码查重。</p>
+            </div>
+            <div class="x-tabpanel" id="s09a" role="tabpanel" aria-labelledby="tab09a" hidden>
               <aside class="callout" aria-label="需求原文">
                 <p class="callout__head">需求原文</p>
                 <p class="callout__lead"><strong>“帮我做一个报销单计算器，输入金额和类别，自动按类别汇总。”</strong></p>
@@ -734,9 +805,7 @@
             </div>
           </div>
           <aside class="x-notes">15:00–15:10
-这是接单和产品化的起点。
-按签到岗位选：财务/行政/销售多→对账小工具；其他→报销单计算器。先念需求原文，再现场让AI写，网页结果做断网备份。可提到更多日常场景：排班表生成、合同关键信息提取、客户跟进提醒、周报自动汇总。
-切换：按 1 报销单计算器，按 2 对账小工具。</aside>
+默认演示发票报销台账（年底人人都要报销）。先念需求原文，现场把几张票据照片丢给AI，同时强调三条规则：看不清不许猜、日期不许改、按发票号码查重——这就是‘人负责判断和验收’。备选：财务多选对账小工具（按2），想演规则计算选报销单计算器（按3）。</aside>
         </section>
 
         <section class="x-slide" id="s10" data-title="茶歇" data-time="15:10–15:20">
@@ -1201,8 +1270,8 @@
         $("d3Add").onclick = function () { d3Row(null, "交通"); d3(); };
         d3Row(35, "交通"); d3Row(128, "餐饮"); d3Row(46.5, "交通"); d3Row(399, "住宿"); d3();
 
-        /* s09 案例切换：点按钮，或在 s09 按 1 / 2 */
-        var tabs = [$("tab09a"), $("tab09b")], panes = [$("s09a"), $("s09b")];
+        /* s09 案例切换：点按钮，或在 s09 按 1 / 2 / 3 */
+        var tabs = [$("tab09c"), $("tab09b"), $("tab09a")], panes = [$("s09c"), $("s09b"), $("s09a")];
         function tab09(i) {
           tabs.forEach(function (t, k) {
             var on = k === i;
@@ -1211,16 +1280,109 @@
           });
         }
         tabs.forEach(function (t, i) {
-          t.onclick = function () { tab09(i); };
-          t.addEventListener("keydown", function (e) {
-            if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); var j = 1 - i; tab09(j); tabs[j].focus(); }
-          });
+          t.onclick = function () { tab09(i); t.blur(); };
+        });
+        /* s09 里的按钮点完即失焦，←/→/空格始终留给翻页 */
+        $("s09").addEventListener("click", function (e) {
+          var b = e.target.closest && e.target.closest("button");
+          if (b) b.blur();
         });
         document.addEventListener("keydown", function (e) {
           if (e.metaKey || e.ctrlKey || e.altKey || AUD) return;
           if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-          if ((e.key === "1" || e.key === "2") && $("s09").classList.contains("is-on")) tab09(+e.key - 1);
+          if ((e.key === "1" || e.key === "2" || e.key === "3") && $("s09").classList.contains("is-on")) tab09(+e.key - 1);
         });
+
+        /* s09 发票报销台账：读票据 → 按发票号码查重 → 看不清不猜、日期不改 → 小计合计（按分计算） */
+        var yuan2 = function (c) { return "¥" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+        function realDate(s) {
+          var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) return false;
+          var d = new Date(+m[1], +m[2] - 1, +m[3]);
+          return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+        }
+        function sortInvoices() {
+          var seen = {}, cats = {}, order = [], total = 0, dups = [], pend = [];
+          var rows = [].map.call($("invTks").children, function (li, k) {
+            var d = li.dataset, r = { li: li, n: k + 1, type: d.type, cat: d.cat, from: d.from, date: d.date, amt: d.amt, no: d.no };
+            if (seen[r.no]) { r.st = "dup"; r.of = seen[r.no]; dups.push(r); }
+            else {
+              seen[r.no] = r.n;
+              if (/\?/.test(r.amt)) { r.st = "blur"; pend.push(r); }
+              else {
+                r.st = realDate(r.date) ? "ok" : "date";
+                if (r.st === "date") pend.push(r);
+                var c = Math.round(parseFloat(r.amt) * 100);
+                if (!(r.cat in cats)) { cats[r.cat] = 0; order.push(r.cat); }
+                cats[r.cat] += c; total += c;
+              }
+            }
+            return r;
+          });
+          return { rows: rows, cats: cats, order: order, total: total, dups: dups, pend: pend };
+        }
+        var INV_ST = { ok: "正常", dup: "重复，已剔除", blur: "待确认：金额看不清", date: "待确认：日期有误，原样保留" };
+        var INV_HEAD = ["序号", "日期", "类型", "开票方", "发票号码", "金额", "状态"];
+        var invTimers = [], invDone = false;
+        function invRow(r) {
+          var tr = el("tr"); tr.dataset.st = r.st;
+          var th = el("th", "", String(r.n)); th.scope = "row"; tr.appendChild(th);
+          [[r.date, r.st === "date" ? "x-inv__warn" : ""], [r.type, ""], [r.from, ""], ["…" + r.no, ""], [r.st === "blur" ? r.amt : yuan2(Math.round(parseFloat(r.amt) * 100)), "num"]].forEach(function (c, i) {
+            var td = el("td", c[1], c[0]); td.setAttribute("data-label", INV_HEAD[i + 1]); tr.appendChild(td);
+          });
+          var st = el("td"); st.setAttribute("data-label", "状态"); st.appendChild(el("span", "x-inv__st", INV_ST[r.st])); tr.appendChild(st);
+          return tr;
+        }
+        function invSummary(x) {
+          var out = $("invOut"); out.innerHTML = "";
+          out.appendChild(el("h3", "", "台账结果"));
+          var bd = el("div", "breakdown"), dl = el("dl");
+          var SUB = { "交通": "高铁 + 打车", "办公用品": x.pend.some(function (r) { return r.st === "date" && r.cat === "办公用品"; }) ? "含 1 张日期待确认" : "" };
+          x.order.forEach(function (c) {
+            var row = el("div", "row"), dt = el("dt", "", c);
+            if (SUB[c]) dt.appendChild(el("small", "", SUB[c]));
+            row.appendChild(dt); row.appendChild(el("dd", "", yuan2(x.cats[c]))); dl.appendChild(row);
+          });
+          var tot = el("div", "row row--total"), tdt = el("dt", "", "合计");
+          tdt.appendChild(el("small", "", "不含重复票和金额看不清的票"));
+          tot.appendChild(tdt); tot.appendChild(el("dd", "", yuan2(x.total))); dl.appendChild(tot);
+          bd.appendChild(dl); out.appendChild(bd);
+          var cnt = el("p", "x-inv__counts");
+          cnt.appendChild(el("span", "pill", "剔除重复 " + x.dups.length + " 张"));
+          cnt.appendChild(el("span", "pill", "待确认 " + x.pend.length + " 张"));
+          out.appendChild(cnt);
+          var ul = el("ul");
+          x.dups.forEach(function (r) {
+            var li = el("li", "", "#" + r.n + " " + r.from + " …" + r.no + "：与 #" + r.of + " 发票号码相同，按重复转发剔除，不计入合计。");
+            li.dataset.st = "miss"; ul.appendChild(li);
+          });
+          x.pend.forEach(function (r) {
+            var li = el("li", "", r.st === "blur"
+              ? "#" + r.n + " " + r.from + " " + r.type + " …" + r.no + "：金额看不清（" + r.amt + "），不猜，对照原票补录后再计入。"
+              : "#" + r.n + " " + r.from + " …" + r.no + "：日期 " + r.date + " 不存在，原样保留，请向开票方核实；金额已计入合计。");
+            li.dataset.st = "diff"; ul.appendChild(li);
+          });
+          out.appendChild(ul);
+          out.hidden = false;
+        }
+        function invReset() {
+          invTimers.forEach(clearTimeout); invTimers = [];
+          $("invLedger").querySelector("tbody").innerHTML = "";
+          [].forEach.call($("invTks").children, function (li) { li.classList.remove("is-filed"); });
+          $("invOut").hidden = true; $("invOut").innerHTML = ""; $("invEmpty").hidden = false;
+          $("invBtn").textContent = "AI 整理"; $("invBtn").disabled = false; invDone = false;
+        }
+        $("invBtn").onclick = function () {
+          if (invDone) { invReset(); return; }
+          var x = sortInvoices(), btn = this, tb = $("invLedger").querySelector("tbody");
+          var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches, step = still ? 0 : 320;
+          btn.disabled = true; btn.textContent = "整理中…"; $("invEmpty").hidden = true;
+          x.rows.forEach(function (r, k) {
+            invTimers.push(setTimeout(function () { r.li.classList.add("is-filed"); tb.appendChild(invRow(r)); }, k * step));
+          });
+          invTimers.push(setTimeout(function () {
+            invSummary(x); invDone = true; btn.disabled = false; btn.textContent = "重置";
+          }, x.rows.length * step + (still ? 0 : 160)));
+        };
 
         /* s09 对账小工具：读两张表 → 清洗（日期归一、金额转数字）→ 按 日期+对方+金额 匹配 */
         var money2 = function (n) { return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
