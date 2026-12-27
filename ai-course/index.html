@@ -148,7 +148,13 @@
       .x-quiz legend { float: left; flex: 1 1 220px; font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); padding: 0; }
       .x-quiz label { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); min-width: var(--space-7); font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); }
       .x-tool { display: grid; gap: var(--space-2); }
-      .x-tool .x-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--space-2); }
+      .x-tool .x-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-2); align-items: center; }
+      .x-tool .x-row input { min-width: 0; width: 100%; }
+      .x-tool .x-row select { min-width: 96px; }
+      .x-tool .x-row .btn { white-space: nowrap; flex-shrink: 0; min-height: var(--tap); padding-inline: var(--space-3); cursor: pointer; background: transparent; color: var(--text-secondary); font: var(--type-small); }
+      .x-d3 { display: flex; flex-direction: column; gap: var(--space-2); min-width: min(100%, 300px); }
+      .x-d3 #d3Rows { display: grid; gap: var(--space-2); }
+      .x-d3 #d3Add { align-self: flex-start; margin-top: var(--space-3); white-space: nowrap; }
       .x-works { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-3); align-items: stretch; }
       .x-works figure { margin: 0; aspect-ratio: 4 / 3; border-radius: var(--r-md); border: 1px dashed var(--color-line); background: var(--color-surface-2); display: grid; place-content: center; justify-items: center; gap: var(--space-2); color: var(--color-muted); font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); }
       .x-works svg { width: var(--space-7); height: var(--space-7); stroke: currentColor; fill: none; stroke-width: 1.5; }
@@ -642,7 +648,7 @@
               <p class="callout__lead"><strong>“帮我做一个报销单计算器，输入金额和类别，自动按类别汇总。”</strong></p>
             </aside>
             <div class="pair">
-              <div class="x-tool x-form">
+              <div class="x-form x-d3">
                 <div id="d3Rows" class="x-tool"></div>
                 <button class="btn" type="button" id="d3Add">＋ 加一行</button>
               </div>
@@ -732,7 +738,7 @@
               <div>
                 <h3>AI工作提效陪跑营 <span class="chip chip--solid">主推</span></h3>
                 <p class="quote" data-price="boost">现场公布</p>
-                <ul><li>4周，每周1次直播实操</li><li>作业点评 + 群内答疑</li><li>结营交付一个自己的提效流程</li></ul>
+                <ul><li>4周，每周1次线下交流实操课</li><li>作业点评 + 群内答疑</li><li>结营交付一个自己的提效流程</li></ul>
                 <p class="sub">适合想在本职工作里快速见效的人。</p>
               </div>
               <div>
