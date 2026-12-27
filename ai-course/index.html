@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI技能变现公开课</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600;700;800&family=Geist+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <link rel="stylesheet" href="hark-charts.css" />
+    <style>
+      /* DESIGN：Apple HIG + Material 3；8pt 网格；禁止魔法数字
+         断点：600 / 840 / 1200 / 1600 */
+      :root {
+        /* 间距（8pt 网格） */
+        --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+        --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 96px;
+        /* 字号（M3） */
+        --fs-display: clamp(36px, 4.2vw, 57px); --lh-display: 1.2;
+        --fs-headline: clamp(24px, 2.6vw, 32px); --lh-headline: 1.2;
+        --fs-title: 22px; --lh-title: 1.35;
+        --fs-body: 16px; --lh-body: 1.5;
+        --fs-label: 12px; --lh-label: 1.35;
+        /* 圆角 */
+        --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 28px; --r-pill: 999px;
+        /* 语义色：视觉方向 A「发布会深色大字」 */
+        --color-surface: #0B0B0F;
+        --color-surface-2: #16161D;
+        --color-on-surface: #F5F5F7;
+        --color-body: #C9C9D1;           /* 正文灰白，≈11:1 */
+        --color-muted: #8E8E99;          /* 注脚，≈6.3:1 */
+        --color-primary: #7B7BFF;
+        --color-on-primary: #0B0B0F;     /* 靛蓝上用深字，≈5.9:1 */
+        --color-accent: #B07BFF;
+        --color-success: #34C77B;
+        --color-warn: #FFB340;
+        --color-line: rgba(255, 255, 255, .12);
+        --color-line-2: rgba(255, 255, 255, .07);
+        --color-glass: rgb(11 11 15 / .72);
+        --color-num: rgba(245, 245, 247, .62);   /* 大数字：细体灰 */
+        --grad-key: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+        --fs-hero: clamp(40px, 5.6vw, 88px);
+        /* 动效 */
+        --motion-fast: 150ms; --motion-base: 200ms; --motion-slow: 300ms; --motion-in: 520ms;
+
+        /* 让 Hark 组件库整体跟随深色 */
+        --fill-primary-on: var(--color-surface);
+        --fill-tertiary: var(--color-surface-2);
+        --text-primary: var(--color-on-surface);
+        --text-secondary: var(--color-muted);
+        --fill-primary: var(--color-on-surface);
+        --text-primary-on: var(--color-surface);
+        --fill-system-green: var(--color-success);
+        --fill-system-orange: var(--color-warn);
+        --stroke-primary: var(--color-line);
+        --stroke-secondary: var(--color-line-2);
+        --mat-agent: var(--color-glass);
+        --mat-regular: var(--color-glass);
+        --hark-shadow: none;
+        --chart-ink: var(--color-primary);
+        --chart-ink-2: rgba(245, 245, 247, .62);
+        --chart-grid: rgba(255, 255, 255, .08);
+        --chart-reference: rgba(255, 255, 255, .2);
+      }
+      html:root, html:root[data-theme="light"] { color-scheme: dark; background: var(--color-surface); }
+      body { background: var(--color-surface); color: var(--color-body); }
+      [hidden] { display: none !important; }
+      body.x-deckmode { overflow: hidden; }
+      .x-deck { position: fixed; inset: 0; background: var(--color-surface); }
+      .x-deck.x-sp-on { right: min(380px, 40vw); }
+      .x-slide { position: absolute; inset: 0 0 var(--space-8); overflow-y: auto; padding: clamp(var(--space-5), 5vh, var(--space-7)) var(--gutter); display: none; }
+      .x-slide.is-on { display: block; }
+      /* 进屏：标题与列依次淡入上移，只用 opacity + translate */
+      @keyframes x-in { from { opacity: 0; translate: 0 var(--space-4); } to { opacity: 1; translate: 0 0; } }
+      .x-slide.is-on .x-inner > *, .x-slide.is-on .x-inner > .cards > *, .x-slide.is-on .x-inner > .stats > * { animation: x-in var(--motion-in) var(--ease-out) both; }
+      .x-slide.is-on .x-inner > :nth-child(2) { animation-delay: 60ms; }
+      .x-slide.is-on .x-inner > :nth-child(3) { animation-delay: 140ms; }
+      .x-slide.is-on .x-inner > :nth-child(4) { animation-delay: 220ms; }
+      .x-slide.is-on .x-inner > :nth-child(n+5) { animation-delay: 300ms; }
+      .x-slide.is-on .x-inner > .cards > :nth-child(1), .x-slide.is-on .x-inner > .stats > :nth-child(1) { animation-delay: 200ms; }
+      .x-slide.is-on .x-inner > .cards > :nth-child(2), .x-slide.is-on .x-inner > .stats > :nth-child(2) { animation-delay: 300ms; }
+      .x-slide.is-on .x-inner > .cards > :nth-child(3), .x-slide.is-on .x-inner > .stats > :nth-child(3) { animation-delay: 400ms; }
+      .x-slide.is-on .x-inner > .cards > :nth-child(n+4), .x-slide.is-on .x-inner > .stats > :nth-child(n+4) { animation-delay: 500ms; }
+      @media (prefers-reduced-motion: reduce) { .x-slide.is-on .x-inner > *, .x-slide.is-on .x-inner > .cards > *, .x-slide.is-on .x-inner > .stats > * { animation: none; } }
+      .x-inner { max-width: var(--page-max); margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: var(--space-5); }
+      .x-inner > .head { margin-bottom: 0; }
+      .x-notes { display: none; }
+      .x-big { font: var(--weight-bold) var(--fs-display)/var(--lh-display) var(--sans); text-wrap: balance; }
+      .x-lede { font: var(--weight-regular) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-muted); max-width: 40ch; }
+      .x-url { font: var(--weight-medium) var(--fs-title)/var(--lh-title) "Geist Mono", monospace; overflow-wrap: anywhere; padding: var(--space-4) var(--space-5); border-radius: var(--r-md); background: var(--color-surface-2); }
+      .x-bar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--space-8); display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--gutter); border-top: 1px solid var(--color-line-2); background: var(--color-surface); }
+      .x-bar .x-count { font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); font-variant-numeric: tabular-nums; min-width: var(--space-8); }
+      .x-bar .x-title { flex: 1; min-width: 0; font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .x-prog { position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--color-primary); transform-origin: left; transition: transform var(--motion-base) var(--ease-out), width var(--motion-base) var(--ease-out); }
+      .x-bar button { cursor: pointer; }
+      #prev, #next { min-width: var(--tap); min-height: var(--tap); justify-content: center; }
+      @media (max-width: 599px) { .x-bar .x-keys { display: none; } }
+      .x-sp { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 40vw); display: none; flex-direction: column; gap: var(--space-4); padding: var(--space-5); overflow-y: auto; z-index: 20; background: var(--color-glass); -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur); border-left: 1px solid var(--color-line); color: var(--color-on-surface); }
+      .x-sp.is-on { display: flex; }
+      .x-sp h3 { font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); }
+      .x-sp .x-clock { font: var(--weight-bold) var(--fs-display)/var(--lh-display) var(--sans); font-variant-numeric: tabular-nums; }
+      .x-sp .x-note { font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); white-space: pre-line; }
+      .x-sp .x-next { font: var(--weight-medium) var(--fs-body)/var(--lh-body) var(--sans); }
+      .x-late { color: var(--color-warn); }
+      .x-ov, .x-tt { position: fixed; inset: 0; z-index: 30; display: none; overflow-y: auto; padding: var(--space-6) var(--gutter); background: var(--mat-agent); -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur); }
+      .x-ov.is-on, .x-tt.is-on { display: block; }
+      .x-ov-grid { max-width: var(--page-max); margin: var(--space-4) auto 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-3); align-items: stretch; }
+      .x-ov-grid button { text-align: left; min-height: var(--space-9); padding: var(--space-3) var(--space-4); border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-on-surface); font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); cursor: pointer; display: grid; align-content: space-between; gap: var(--space-2); transition: transform var(--motion-fast) var(--ease-out); }
+      .x-ov-grid button:active { transform: scale(0.98); }
+      .x-ov-grid button span { font: var(--weight-bold) var(--fs-headline)/var(--lh-headline) var(--sans); font-variant-numeric: tabular-nums; }
+      .x-ov-grid button small { font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); opacity: 0.7; }
+      .x-ov-grid button[aria-current="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+      .x-ovhead { max-width: var(--page-max); margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+      .x-ovhead h2 { font: var(--weight-bold) var(--fs-title)/var(--lh-title) var(--sans); }
+      .x-tt .table-wrap { max-width: 760px; margin: var(--space-4) auto 0; }
+      .x-form { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
+      .x-form label { display: grid; gap: var(--space-2); font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); }
+      .x-form input, .x-form select, .x-form textarea { min-height: var(--tap); padding: var(--space-2) var(--space-3); border-radius: var(--r-sm); border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-on-surface); font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); }
+      .x-form input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--color-primary); }
+      .x-form label b { color: var(--color-on-surface); font: var(--weight-medium) var(--fs-body)/var(--lh-body) var(--sans); }
+      .x-form textarea { min-height: var(--space-9); resize: vertical; }
+      .x-form .x-full { grid-column: 1 / -1; }
+      .x-form .btn, .x-opts .btn, .x-inner .links .btn { min-height: var(--tap); justify-content: center; cursor: pointer; font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); }
+      .btn.x-on { background: var(--color-primary); color: var(--color-on-primary); }
+      .btn:disabled { opacity: 0.5; cursor: default; }
+      .x-opts { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: stretch; }
+      .x-msg { font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); min-height: 1.35em; }
+      .x-out { padding: var(--space-5); border-radius: var(--r-md); background: var(--color-surface-2); display: grid; gap: var(--space-3); }
+      .x-out h3 { font: var(--weight-medium) var(--fs-body)/var(--lh-body) var(--sans); }
+      .x-out ol, .x-out ul { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-2); }
+      .x-raw { white-space: pre-wrap; font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); color: var(--color-muted); }
+      .x-list { list-style: none; margin: 0; padding: 0; display: grid; }
+      .x-list li { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-line-2); font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); }
+      .x-qs { list-style: none; margin: 0; padding: 0; display: grid; }
+      .x-qs li { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3) 0; border-bottom: 1px solid var(--color-line-2); }
+      .x-qs li p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .x-qs li small { display: block; color: var(--color-muted); }
+      .x-qs li.is-done p { text-decoration: line-through; color: var(--color-muted); }
+      .x-wall { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+      .x-quiz { display: grid; gap: 0; }
+      .x-quiz fieldset { border: 0; margin: 0; padding: var(--space-2) 0; border-bottom: 1px solid var(--color-line-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+      .x-quiz legend { float: left; flex: 1 1 220px; font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); padding: 0; }
+      .x-quiz label { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); min-width: var(--space-7); font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); }
+      .x-tool { display: grid; gap: var(--space-2); }
+      .x-tool .x-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--space-2); }
+      .x-works { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-3); align-items: stretch; }
+      .x-works figure { margin: 0; aspect-ratio: 4 / 3; border-radius: var(--r-md); border: 1px dashed var(--color-line); background: var(--color-surface-2); display: grid; place-content: center; justify-items: center; gap: var(--space-2); color: var(--color-muted); font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); }
+      .x-works svg { width: var(--space-7); height: var(--space-7); stroke: currentColor; fill: none; stroke-width: 1.5; }
+      .x-clockbig { font: var(--weight-bold) clamp(64px, 14vw, 160px)/1 var(--sans); font-variant-numeric: tabular-nums; }
+      body:not(.x-aud) .x-audonly { display: none !important; }
+      body.x-aud { overflow: auto; }
+      .x-aud .x-deck { position: static; display: flex; flex-direction: column; }
+      .x-aud .x-slide { display: none; position: static; padding: var(--space-6) 0; border-top: 1px solid var(--color-line-2); overflow: visible; animation: none; }
+      .x-aud .x-slide[data-aud] { display: block; }
+      .x-aud #s16 { order: 1; }
+      .x-aud #s15 { order: 2; }
+      .x-aud .x-bar, .x-aud .x-pres { display: none !important; }
+      .x-case { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--r-sm); background: var(--color-surface); border: 1px solid var(--color-line-2); display: grid; gap: var(--space-1); }
+      .x-case p { margin: 0; }
+      .x-case__tag { font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); }
+      .x-case__who { font: var(--weight-bold) var(--fs-label)/var(--lh-label) var(--sans); }
+      .x-case__logic { font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); }
+      .x-case__more { display: none; gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-line-2); font: var(--weight-regular) var(--fs-label)/var(--lh-body) var(--sans); }
+      #s05.x-cases-open .x-case__more, .x-aud .x-case__more { display: grid; }
+      .x-case__quote { color: var(--color-on-surface); }
+      .x-case__src { font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); }
+      .x-casebar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+      .x-casebar .fineprint { flex: 1 1 320px; margin: 0; }
+      #caseBtn { min-height: var(--tap); cursor: pointer; font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); }
+      .x-aud #caseBtn { display: none; }
+      .x-audhead { display: none; }
+      .x-aud .x-audhead { display: grid; gap: var(--space-2); padding-top: var(--space-4); }
+      .x-aud .x-audhead h1 { font: var(--weight-bold) var(--fs-headline)/var(--lh-headline) var(--sans); }
+
+      /* 观众模式（?m=audience）：触控尺寸、页边距、等高卡片、动效 */
+      .x-aud .page { padding-inline: var(--space-4); }
+      @media (min-width: 840px) { .x-aud .page { padding-inline: var(--space-8); } }
+      @media (min-width: 1600px) { .x-aud .page { padding-inline: var(--space-9); } }
+      .x-aud .btn, .x-aud button, .x-aud .x-quiz label, .x-aud .x-opts > * { min-height: var(--tap); }
+      .x-aud .links, .x-aud .x-opts, .x-aud .x-tool, .x-aud .x-tool .x-row { gap: var(--space-2); }
+      .x-aud .x-quiz fieldset { gap: var(--space-2) var(--space-3); }
+      .x-aud .x-form input:not([type="range"]), .x-aud .x-form select, .x-aud .x-tool input, .x-aud .x-tool select { min-height: var(--space-7); }
+      .x-aud .cards, .x-aud .x-opts, .x-aud .x-works { align-items: stretch; }
+      .x-aud .cards > * { height: 100%; }
+      .x-aud .btn { transition: transform var(--motion-fast) var(--ease-out), opacity var(--motion-fast) var(--ease-out); }
+      .x-aud .btn:active:not(:disabled) { transform: scale(0.97); }
+      .x-aud .x-slide[data-aud] { animation: x-in var(--motion-in) var(--ease-out) both; }
+      @media (prefers-reduced-motion: reduce) {
+        .x-aud .x-slide[data-aud] { animation: none; }
+        .x-aud .btn, .x-ov-grid button, .x-prog { transition: none; }
+        .x-aud .btn:active, .x-ov-grid button:active { transform: none; }
+      }
+
+      /* ================= 主题 A：发布会深色大字 ================= */
+      /* 屏号 kicker */
+      #s00 { --n: "00"; } #s01 { --n: "01"; } #s02 { --n: "02"; } #s03 { --n: "03"; } #s04 { --n: "04"; } #s05 { --n: "05"; }
+      #s06 { --n: "06"; } #s07 { --n: "07"; } #s08 { --n: "08"; } #s09 { --n: "09"; } #s10 { --n: "10"; } #s11 { --n: "11"; }
+      #s12 { --n: "12"; } #s13 { --n: "13"; } #s14 { --n: "14"; } #s15 { --n: "15"; } #s16 { --n: "16"; } #s17 { --n: "17"; }
+      .x-slide .x-inner::before { content: var(--n); font: var(--weight-bold) clamp(18px, 1.8vw, 28px)/1 var(--sans); color: var(--color-muted); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+      .x-inner { color: var(--color-body); gap: var(--space-6); }
+      .x-inner h3, .x-inner strong, .x-inner th { color: var(--color-on-surface); }
+
+      /* 每屏主标题：超大粗体 + 一处渐变关键词 */
+      .x-inner > .head { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+      .x-inner > .head .head__eyebrow { font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); letter-spacing: 0.06em; color: var(--color-muted); }
+      .x-inner > .head h2, .x-slide .hero h1, #s17 .x-big { font: 800 var(--fs-hero)/1.08 var(--sans); letter-spacing: -0.02em; color: var(--color-on-surface); text-wrap: balance; overflow-wrap: anywhere; }
+      .x-inner > .head .head__sub { justify-self: start; text-align: left; max-width: 48ch; font: var(--weight-regular) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-body); }
+      .x-inner h2 em, .x-slide .hero h1 em, .x-big em { font-style: normal; background: var(--grad-key); -webkit-background-clip: text; background-clip: text; color: var(--color-primary); -webkit-text-fill-color: transparent; }
+      .x-big { font-weight: 700; letter-spacing: -0.02em; color: var(--color-on-surface); }
+      .x-lede { color: var(--color-muted); }
+      .fineprint, .x-msg { color: var(--color-muted); }
+
+      /* s00 封面：去掉浅色 hero 底图 */
+      #s00 .hero { background: none; min-height: 0; border-radius: 0; overflow: visible; box-shadow: none; color: var(--color-on-surface); }
+      #s00 .hero::after { display: none; }
+      #s00 .hero__copy { padding: 0; max-width: none; gap: var(--space-4); }
+      #s00 .hero__eyebrow { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--color-line); color: var(--color-muted); }
+      #s00 .hero__sub { font: var(--weight-medium) var(--fs-headline)/var(--lh-headline) var(--sans); color: var(--color-body); max-width: none; }
+      #s00 .hero__meta { font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); color: var(--color-muted); }
+
+      /* 大数字：细字重灰色 */
+      .x-inner .stat__fig { font: 200 clamp(40px, 4.4vw, 72px)/1 var(--sans); letter-spacing: -0.02em; color: var(--color-num); }
+      .x-inner .stat__label { color: var(--color-muted); }
+      .x-inner .stat { border-color: var(--color-line); }
+      .x-clockbig { font-weight: 200; color: var(--color-num); letter-spacing: -0.02em; }
+      .x-sp .x-clock { font-weight: 200; color: var(--color-num); }
+      .x-inner .step__num { font: 200 clamp(40px, 4vw, 64px)/1 var(--sans); color: var(--color-num); letter-spacing: -0.02em; }
+      .x-inner .step h3 { font: var(--weight-bold) var(--fs-title)/var(--lh-title) var(--sans); }
+      .x-inner .step, .x-inner .x-list li, .x-qs li, .x-quiz fieldset { border-color: var(--color-line-2); }
+
+      /* 并列卡片 → 竖向细线分隔的等宽列 */
+      .x-inner > .cards { gap: 0; }
+      .x-inner > .cards > div { background: transparent; border-radius: 0; padding: var(--space-2) var(--space-6); border-left: 1px solid var(--color-line); }
+      .x-inner > .cards > div:first-child { border-left: 0; padding-left: 0; }
+      .x-inner > .cards > div:last-child { padding-right: 0; }
+      @media (min-width: 900px) { .x-inner > .cards:not(#x-none) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
+      @media (max-width: 899px) {
+        .x-inner > .cards:not(#x-none) { grid-template-columns: minmax(0, 1fr); }
+        .x-inner > .cards > div { border-left: 0; border-top: 1px solid var(--color-line); padding: var(--space-5) 0; }
+        .x-inner > .cards > div:first-child { border-top: 0; padding-top: 0; }
+      }
+      .x-inner > .cards h3 { font: var(--weight-bold) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-on-surface); }
+      .x-inner > .cards p, .x-inner > .cards li { color: var(--color-body); }
+      .x-inner > .cards li { border-color: var(--color-line-2); }
+      .x-inner > .cards .quote { font: 300 var(--fs-headline)/var(--lh-headline) var(--sans); color: var(--color-on-surface); }
+      .x-inner > .cards .sub { color: var(--color-muted); }
+      /* 编号 01/02/03 大号细体在上 */
+      .x-cols { counter-reset: col; }
+      .x-cols > div { counter-increment: col; display: flex; flex-direction: column; gap: var(--space-3); }
+      .x-cols > div::before { content: counter(col, decimal-leading-zero); font: 200 clamp(48px, 5vw, 80px)/1 var(--sans); letter-spacing: -0.02em; color: var(--color-num); font-variant-numeric: tabular-nums; }
+      .x-cols h3 { margin: 0; }
+      .x-no { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      /* s05：编号 → 标题 → 结论一句 → 要点 → 详情 → 底部案例标签 */
+      #s05 .x-cols .x-case { display: contents; }
+      #s05 .x-cols > div::before { order: 1; }
+      #s05 .x-cols h3 { order: 2; }
+      #s05 .x-cols .x-case__logic { order: 3; font: var(--weight-medium) var(--fs-body)/var(--lh-body) var(--sans); color: var(--color-body); }
+      #s05 .x-cols ul { order: 4; }
+      #s05 .x-cols li { font: var(--weight-regular) var(--size-small)/var(--lh-body) var(--sans); color: var(--color-muted); padding: var(--space-2) 0; }
+      #s05 .x-cols .x-case__more { order: 5; margin: 0; padding-top: var(--space-3); border-top-color: var(--color-line-2); color: var(--color-body); }
+      #s05 .x-cols .x-case__by { order: 6; margin-top: auto; padding-top: var(--space-4); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
+      #s05 .x-case__by p { font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); }
+      #s05 .x-case__by .x-case__tag::after { content: "·"; margin-left: var(--space-2); }
+      #s05 .x-case__quote { color: var(--color-on-surface); }
+
+      /* 面板：极淡底 + 1px 细线，无阴影 */
+      .x-inner .callout { max-width: none; background: var(--color-surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--color-line); border-radius: var(--r-lg); box-shadow: none; padding: var(--space-5); }
+      .x-inner .callout__head { color: var(--color-muted); }
+      .x-inner .callout__lead { font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); color: var(--color-body); }
+      #s09 .callout__lead { font: var(--weight-medium) var(--fs-headline)/var(--lh-headline) var(--sans); }
+      .x-out, .x-url { background: var(--color-surface-2); border: 1px solid var(--color-line); border-radius: var(--r-lg); }
+      .x-out h3 { color: var(--color-on-surface); }
+      .x-works figure { border: 1px solid var(--color-line); border-radius: var(--r-lg); }
+      .x-inner .chart, .x-tt .chart { background: var(--color-surface-2); border: 1px solid var(--color-line); border-radius: var(--r-lg); }
+      .x-inner tr.is-highlight > * { background: var(--color-surface-2); }
+
+      /* 按钮：次按钮透明描边胶囊，主按钮白底黑字胶囊，选中态靛蓝 + 对勾 */
+      .x-inner .btn, .x-sp .btn, .x-ovhead .btn { border-radius: var(--r-pill); background: transparent; color: var(--color-on-surface); border: 1px solid var(--color-line); padding-inline: var(--space-5); min-height: var(--tap); justify-content: center; cursor: pointer; font: var(--weight-medium) var(--size-small)/var(--lh-label) var(--sans); }
+      .x-inner .btn:hover, .x-sp .btn:hover, .x-ovhead .btn:hover { box-shadow: inset 0 0 0 100px rgba(255, 255, 255, .06); }
+      #ciBtn, #suBtn, #qBtn, #d1Btn, #d2Btn, #caseBtn, #brkBtn { background: var(--color-on-surface); color: var(--color-surface); border-color: transparent; }
+      #ciBtn:hover, #suBtn:hover, #qBtn:hover, #d1Btn:hover, #d2Btn:hover, #caseBtn:hover, #brkBtn:hover { box-shadow: inset 0 0 0 100px rgba(11, 11, 15, .08); }
+      .x-inner .btn.x-on { background: var(--color-primary); color: var(--color-on-primary); border-color: transparent; }
+      .x-inner .btn.x-on::before { content: "✓"; font-weight: 700; }
+      .x-inner :focus-visible, .x-bar :focus-visible, .x-sp :focus-visible, .x-ov :focus-visible, .x-tt :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+      /* 输入框：深灰底 */
+      .x-form input, .x-form select, .x-form textarea { background: var(--color-surface-2); border-color: var(--color-line); border-radius: var(--r-md); color: var(--color-on-surface); }
+      .x-form input::placeholder, .x-form textarea::placeholder { color: var(--color-muted); }
+      .x-quiz input { accent-color: var(--color-primary); }
+      .x-inner .pill { background: var(--color-surface-2); border: 1px solid var(--color-line); color: var(--color-body); }
+
+      /* 底栏：低对比灰 */
+      .x-bar { background: var(--color-surface); border-top-color: var(--color-line-2); }
+      .x-bar .btn { background: transparent; color: var(--color-muted); border-color: var(--color-line-2); border-radius: var(--r-pill); }
+      .x-bar .btn:hover { color: var(--color-on-surface); }
+      .x-prog { background: rgba(245, 245, 247, .28); }
+
+      /* 浮层：深色玻璃 */
+      .x-ov, .x-tt { background: var(--color-glass); color: var(--color-on-surface); }
+      .x-ovhead h2 { color: var(--color-on-surface); }
+      .x-sp h3 { letter-spacing: 0.04em; }
+      .x-sp .x-note, .x-sp .x-next { color: var(--color-body); }
+      .x-ov-grid button { background: var(--color-surface-2); border-color: var(--color-line); border-radius: var(--r-lg); }
+      .x-ov-grid button span { font-weight: 200; color: var(--color-num); }
+      .x-ov-grid button small { color: var(--color-muted); opacity: 1; }
+      .x-ov-grid button[aria-current="true"] span, .x-ov-grid button[aria-current="true"] small { color: inherit; }
+
+      /* 观众模式：同样深色，触控 ≥48px */
+      .x-aud .x-slide { border-top-color: var(--color-line); }
+      .x-aud .x-audhead h1 { color: var(--color-on-surface); letter-spacing: -0.02em; }
+      .x-aud .x-audhead .hero__eyebrow { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--color-line); color: var(--color-muted); }
+      .x-aud .x-audhead .sub { color: var(--color-body); }
+      .x-aud .btn, .x-aud button, .x-aud .x-quiz label, .x-aud .x-opts > * { min-height: var(--space-7); }
+      .x-aud .x-inner .btn { min-height: var(--space-7); }
+      .x-aud .x-form input:not([type="range"]), .x-aud .x-form select { min-height: var(--space-7); }
+      .x-aud .x-inner, .x-aud .x-inner > * { min-width: 0; max-width: 100%; }
+      @media (max-width: 599px) {
+        .x-aud .x-inner { gap: var(--space-5); }
+        .x-aud .x-inner > .head .head__sub { font-size: var(--fs-body); }
+        .x-aud .x-quiz label { min-width: var(--space-7); justify-content: center; }
+      }
+
+      /* 二维码：始终白底黑码，不随深色主题反色 */
+      .x-qr { display: grid; justify-items: start; gap: var(--space-2); }
+      .x-qrcard { display: block; background: #fff; border-radius: var(--r-lg); padding: var(--space-4); color-scheme: light; filter: none; line-height: 0; }
+      .x-qrcard img { display: block; width: 100%; height: auto; filter: none; mix-blend-mode: normal; }
+      .x-qr--lg .x-qrcard { width: clamp(180px, 18vw, 280px); }
+      .x-qr--md .x-qrcard { width: clamp(160px, 14vw, 220px); }
+      .x-qr__cap { font: var(--weight-medium) var(--fs-body)/var(--lh-body) var(--sans); color: var(--color-body); }
+      .x-qr__url { font: var(--weight-regular) var(--fs-label)/var(--lh-label) "Geist Mono", monospace; color: var(--color-muted); overflow-wrap: anywhere; }
+      .x-qrcorner { position: absolute; right: var(--gutter); bottom: calc(var(--space-8) + var(--space-4)); z-index: 5; width: 120px; display: none; justify-items: center; gap: var(--space-1); cursor: pointer; border: 0; padding: 0; background: none; }
+      .x-qrcorner.is-on { display: grid; }
+      .x-qrcorner .x-qrcard { width: 100%; padding: var(--space-2); border-radius: var(--r-md); }
+      .x-qrcorner span { font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-body); }
+      .x-deck.x-sp-on .x-qrcorner { right: var(--space-4); }
+      .x-deckmode .x-slide[data-aud] { padding-bottom: calc(120px + var(--space-8)); }
+      .x-qrov { position: fixed; inset: 0; z-index: 40; display: none; place-content: center; justify-items: center; gap: var(--space-4); padding: var(--gutter); background: rgb(0 0 0 / .78); text-align: center; cursor: pointer; }
+      .x-qrov.is-on { display: grid; }
+      .x-qrov .x-qrcard { width: min(70vh, 80vw); padding: var(--space-6); border-radius: var(--r-xl); }
+      .x-qrov .x-qr__cap { font: var(--weight-medium) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-on-surface); }
+      .x-qrov .x-qr__url { font-size: var(--fs-body); }
+      .x-aud .x-qr, .x-aud .x-qrcorner, .x-aud .x-qrov { display: none !important; }
+    </style>
+  </head>
+  <body class="x-deckmode">
+    <div class="page" id="top">
+      <header class="x-audhead">
+        <p class="hero__eyebrow sub">观众端 · 无需登录</p>
+        <h1>AI技能变现公开课</h1>
+        <p class="sub" id="audNow">签到、投票、算一算、自测、提问和报名，都在这一页。</p>
+      </header>
+      <main class="x-deck" id="deck">
+        <section class="x-slide" id="s00" data-title="封面" data-time="13:30–14:00">
+          <div class="x-inner">
+            <section class="hero">
+              <div class="hero__copy">
+                <p class="hero__eyebrow">公开课 · 主题分享 · 现场问答 · 自由交流</p>
+                <h1>AI技能<em>变现</em>公开课</h1>
+                <p class="hero__sub">普通人 + AI，把技能变成收入</p>
+                <p class="hero__meta">2027.01.03 周日 14:00 · 主讲 王磊</p>
+              </div>
+            </section>
+            <p class="x-lede">手机打开参与互动</p>
+            <div class="x-qr x-qr--lg">
+              <span class="x-qrcard"><img src="qr_audience.svg" alt="手机互动页二维码" width="370" height="370" /></span>
+              <p class="x-qr__cap">微信/相机扫码 · 签到 投票 提问 报名</p>
+              <p class="x-qr__url" data-url>kevin8634.github.io/ai-course/?m=audience</p>
+            </div>
+            <p class="fineprint x-pres">→ 或空格翻页 · P 讲者模式 · T 时间表 · O 总览 · F 全屏 · C 茶歇倒计时 · Q 二维码</p>
+          </div>
+          <aside class="x-notes">13:30–14:00 签到暖场。
+提醒大家手机打开互动网址，先填签到问卷。</aside>
+        </section>
+
+        <section class="x-slide" id="s01" data-title="主讲介绍" data-time="14:00–14:05">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">主讲</p><h2><em>王磊</em></h2></div>
+            <ul class="x-list">
+              <li>11年 Bestseller 企业 IT 管理经验，曾亲自推动企业数字化项目及试点城市落地</li>
+              <li>极峰 FDE 创始人</li>
+              <li>深圳市起士妙动科技有限公司联合创始人兼 CTO，首席 FDE 顾问</li>
+              <li>长期实践 AI 应用开发，涉及软件、游戏、Agent、Skills、自动化工作流、知识库以及研发管理系统等方向</li>
+              <li>AHOLO 全球黑客松参赛作品获第55名，技术栈和项目完成度获评委高度评价</li>
+            </ul>
+          </div>
+          <aside class="x-notes">14:00–14:05
+从企业IT管理者，到用AI一个人做软件、游戏、Agent。</aside>
+        </section>
+
+        <section class="x-slide" id="s02" data-title="这份课件是AI做的" data-time="14:05–14:10">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">先说一件事</p><h2>这份课件本身，就是<em>AI做的</em>。</h2><p class="head__sub">不是PPT，是AI做的可交互网站，你们正在用手机和它互动。</p></div>
+            <p class="x-big">今天带走的不是工具清单，而是一条能赚钱的路。</p>
+          </div>
+          <aside class="x-notes">14:05–14:10</aside>
+        </section>
+
+        <section class="x-slide" id="s03" data-title="现场画像" data-time="14:10–14:15" data-aud>
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">签到问卷 · 实时</p><h2>今天在场的<em>是谁</em>？</h2><p class="head__sub x-audonly">填完就算签到，可以改了再提交。</p></div>
+            <div class="x-form x-audonly" id="ciForm">
+              <label>你的岗位<select id="ciRole"><option value="">请选择</option><option>运营/市场</option><option>行政/人事</option><option>财务</option><option>销售/客服</option><option>设计/内容</option><option>技术/IT</option><option>学生</option><option>自由职业/创业</option><option>其他</option></select></label>
+              <label>每周重复性工作时间<select id="ciHours"><option value="">请选择</option><option>&lt;3小时</option><option>3–8小时</option><option>8–15小时</option><option>&gt;15小时</option></select></label>
+              <label class="x-full">最想用AI解决的一件事（可选）<input id="ciWish" maxlength="40" placeholder="例如：每周写周报" /></label>
+              <button class="btn" type="button" id="ciBtn">提交签到</button>
+            </div>
+            <p class="x-msg x-audonly" id="ciMsg"></p>
+            <section class="stats"><div class="stat"><span class="stat__fig" id="ciCount">0</span><span class="stat__label">已签到</span></div></section>
+            <div class="pair">
+              <figure class="chart">
+                <figcaption class="chart__cap">岗位分布<small>人数，实时更新</small></figcaption>
+                <div class="chart__canvas chart__canvas--tall"><canvas id="roleChart" role="img" aria-label="现场观众的岗位分布"></canvas></div>
+              </figure>
+              <figure class="chart">
+                <figcaption class="chart__cap">每周重复性工作时间<small>人数，实时更新</small></figcaption>
+                <div class="chart__canvas chart__canvas--tall"><canvas id="hoursChart" role="img" aria-label="现场观众每周重复性工作时间的分布"></canvas></div>
+              </figure>
+            </div>
+            <div><h3 class="sub">最想用AI解决的事</h3><p class="x-wall" id="wall"></p></div>
+          </div>
+          <aside class="x-notes">14:10–14:15
+点名回应词条墙上 2–3 条。
+后面的演示，按人数最多的岗位来选例子。</aside>
+        </section>
+
+        <section class="x-slide" id="s04" data-title="为什么少数人赚到钱" data-time="14:15–14:25">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">核心观点</p><h2>AI工具人人都有，为什么只有<em>少数人赚到钱</em>？</h2></div>
+            <div class="cards x-cols">
+              <div><h3><span class="x-no">①</span> 会用 ≠ 会解决问题</h3><p>价值来自把问题说清楚、把流程拆开。</p></div>
+              <div><h3><span class="x-no">②</span> AI给初稿，人负责判断和验收</h3><p>结果对不对、能不能用，最后要你来把关。</p></div>
+              <div><h3><span class="x-no">③</span> 能交付结果的人才值钱</h3><p>别人买的是结果，不是你用了什么工具。</p></div>
+            </div>
+          </div>
+          <aside class="x-notes">14:15–14:25</aside>
+        </section>
+
+        <section class="x-slide" id="s05" data-title="AI变现的三条路" data-time="14:25–14:35" data-aud>
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">三条路 · 现场投票</p><h2>AI变现的<em>三条路</em>，你想走哪条？</h2></div>
+            <div class="cards x-cols">
+              <div><h3><span class="x-no">①</span> 提效变现 <span class="dot">最快见效</span></h3><ul><li>适合谁：有本职工作、想先在岗位上见效的人</li><li>起步门槛：低，从手头的工作开始</li><li>例子：周报、会议纪要、表格分析、方案初稿</li></ul>
+                <div class="x-case">
+                  <div class="x-case__by"><p class="x-case__tag">真实案例</p>
+                  <p class="x-case__who">林姐，32岁，前地产文案、全职妈妈</p></div>
+                  <p class="x-case__logic">AI负责产量，人负责懂行；客户买的是判断力，不是模型。</p>
+                  <div class="x-case__more">
+                    <p>做AI代写两年（工作总结、演讲稿、小红书文案），带3个兼职写手，月流水稳定约2万。</p>
+                    <p class="x-case__quote">她的话：「我懂人情世故，知道领导喜欢听什么话。」</p>
+                    <p class="x-case__src">来源：界面新闻</p>
+                  </div>
+                </div>
+              </div>
+              <div><h3><span class="x-no">②</span> 技能接单</h3><ul><li>适合谁：有一项能交付的技能、想做副业的人</li><li>起步门槛：中，需要样品和第一批客户</li><li>例子：文案、海报、短视频剪辑、小程序/网页</li></ul>
+                <div class="x-case">
+                  <div class="x-case__by"><p class="x-case__tag">真实案例</p>
+                  <p class="x-case__who">陈永仁，90后，前上海影视拍摄</p></div>
+                  <p class="x-case__logic">原有专业 + AI降成本 = 价格和质量双优势。</p>
+                  <div class="x-case__more">
+                    <p>2025年辞职做AI视频，在闲鱼卖出3000多条，在成都组建5人工作室，接个人纪念视频、企业宣传片和汽车品牌新车发布视频。</p>
+                    <p class="x-case__quote">他的话：「把服务挂上闲鱼，不超三天就会有第一笔订单。」</p>
+                    <p class="x-case__src">来源：中国日报 2026-12-24、中国青年报 2026-10-13</p>
+                  </div>
+                </div>
+              </div>
+              <div><h3><span class="x-no">③</span> 产品化</h3><ul><li>适合谁：有经验可沉淀、能持续输出的人</li><li>起步门槛：较高，要先验证有人需要</li><li>例子：模板、知识付费内容、小工具、智能体</li></ul>
+                <div class="x-case">
+                  <div class="x-case__by"><p class="x-case__tag">真实案例</p>
+                  <p class="x-case__who">月薪8000的平面设计师</p></div>
+                  <p class="x-case__logic">产品阶梯——低价引入、中价主力、高价私教。</p>
+                  <div class="x-case__more">
+                    <p>给不会设计的电商小老板做「AI辅助商业设计」课：单课99元、全套399元、私教班1999元，三个月卖出800多份，收入32万。</p>
+                    <p class="x-case__src">来源：36氪转述闲鱼报告</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="x-casebar">
+              <button class="btn" type="button" id="caseBtn" aria-expanded="false" aria-controls="s05">看案例详情 <span class="x-pres">（E）</span></button>
+              <p class="fineprint">据公开报道，均为当事人或平台自述，未经审计。闲鱼2026上半年AI服务卖家月均成交额897元——多数人是副业级收入。（新华网 2026-07-29）</p>
+            </div>
+            <div class="x-opts x-audonly" id="voteOpts">
+              <button class="btn" type="button" data-opt="eff">①提效变现</button>
+              <button class="btn" type="button" data-opt="gig">②技能接单</button>
+              <button class="btn" type="button" data-opt="product">③产品化</button>
+            </div>
+            <p class="x-msg x-audonly" id="voteMsg"></p>
+            <figure class="chart">
+              <figcaption class="chart__cap">你想走哪条AI变现路？<small>票数，每台设备一票，可改选，实时更新</small></figcaption>
+              <div class="chart__canvas"><canvas id="voteChart" role="img" aria-label="三条变现路的现场票数"></canvas></div>
+            </figure>
+          </div>
+          <aside class="x-notes">14:25–14:35
+三条都讲，重点讲第一条：最快见效。
+
+先讲三条路，再用三个案例各一句话落地（按 E 展开详情）：
+① 林姐：AI代写，带3个兼职写手，月流水约2万——客户买的是她懂人情世故的判断力。
+② 陈永仁：影视拍摄转AI视频，闲鱼卖出3000多条——原有专业 + AI降成本。
+③ 平面设计师：99 / 399 / 1999 三档课，三个月收入32万——产品阶梯。
+
+强调共同点：「旧能力 × AI」，「卖结果不卖工具」。
+第3个案例顺带引出今天的课程阶梯：交流群 → 陪跑营 → 实战营，就是同一个思路。此屏不报价格，留到后面讲。
+提醒脚注：均为自述，闲鱼AI卖家月均成交897元，多数人是副业级收入。</aside>
+        </section>
+
+        <section class="x-slide" id="s06" data-title="AI提效计算器" data-time="14:35–14:40" data-aud>
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">AI提效计算器</p><h2>AI一年能替你省下<em>多少时间</em>？</h2><p class="head__sub">拖一拖，填你自己的数。</p></div>
+            <div class="x-form" id="calc">
+              <label>每周重复性工作 <b id="cHv">10 小时</b><input type="range" id="cH" min="0" max="30" step="1" value="10" /></label>
+              <label>AI能节省的比例 <b id="cPv">40%</b><input type="range" id="cP" min="20" max="70" step="5" value="40" /></label>
+              <label>你的时薪（元）<input type="number" id="cR" min="0" value="100" inputmode="decimal" /></label>
+            </div>
+            <section class="stats">
+              <div class="stat"><span class="stat__fig" id="oW">0</span><span class="stat__label">每周省下（小时）</span></div>
+              <div class="stat"><span class="stat__fig" id="oY">0</span><span class="stat__label">一年省下（小时）</span></div>
+              <div class="stat"><span class="stat__fig" id="oM">0</span><span class="stat__label">折合（元）</span></div>
+              <div class="stat"><span class="stat__fig" id="oD">0</span><span class="stat__label">相当于工作日（天）</span></div>
+            </section>
+            <p class="fineprint">估算：一年按 48 周、每个工作日按 8 小时计算。</p>
+          </div>
+          <aside class="x-notes">14:35–14:40</aside>
+        </section>
+
+        <section class="x-slide" id="s07" data-title="演示①会议纪要" data-time="14:40–14:50">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">演示① · 虚构示例</p><h2>一段乱糟糟的会议记录，变成<em>纪要、待办和邮件</em>。</h2></div>
+            <div class="links"><button class="btn" type="button" id="d1Btn" aria-pressed="false">AI整理后</button></div>
+            <div class="x-out" id="d1Raw">
+              <h3>原始记录（录音转文字，虚构）</h3>
+              <p class="x-raw">嗯那个，先说元旦活动吧，海报小张周五能出初稿吧？
+小张：周五有点悬，周六吧。
+老李：预算财务那边还没批，我明天再催一下。
+然后公众号推文下周一要发，谁写？小陈你写吧。
+小陈：行，那我周日前给初稿。
+对了，上次客户投诉物流慢的事，客服那边汇总了吗？
+小王：汇总了，主要是华东仓，我发群里了。
+那这个得跟仓库开个会，下周二吧。哦还有，活动页的报名链接测过没？好像没人测……小陈顺便测一下。行，就这样。</p>
+            </div>
+            <div class="x-out" id="d1After" hidden>
+              <h3>会议纪要 · 元旦活动筹备（虚构）</h3>
+              <ol>
+                <li>海报初稿从周五推迟到周六。</li>
+                <li>活动预算仍待财务审批。</li>
+                <li>公众号推文下周一发布。</li>
+                <li>物流投诉集中在华东仓，需与仓库开会。</li>
+              </ol>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th scope="col">待办</th><th scope="col">负责人</th><th scope="col">截止</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">海报初稿</th><td>小张</td><td>周六</td></tr>
+                    <tr><th scope="row">催财务审批预算</th><td>老李</td><td>明天</td></tr>
+                    <tr><th scope="row">公众号推文初稿</th><td>小陈</td><td>周日</td></tr>
+                    <tr><th scope="row">测试活动页报名链接</th><td>小陈</td><td class="muted">待确认</td></tr>
+                    <tr><th scope="row">约仓库开会（物流投诉）</th><td class="muted">待确认</td><td>下周二</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <h3>跟进邮件草稿</h3>
+              <p class="x-raw">主题：元旦活动筹备会 · 结论与待办
+各位好，今天会上的结论和分工如下：海报初稿周六给到（小张）；预算明天催财务（老李）；推文初稿周日前完成，下周一发布（小陈）；报名链接测试由小陈负责，时间请确认；物流投诉下周二与仓库开会，牵头人请确认。有遗漏请直接回复补充，谢谢。</p>
+            </div>
+            <div class="cards">
+              <div><h3>角色</h3><p>你是一名细心的行政助理。</p></div>
+              <div><h3>任务</h3><p>把下面的会议记录整理成会议纪要。</p></div>
+              <div><h3>材料</h3><p>【粘贴会议记录原文】</p></div>
+              <div><h3>输出格式</h3><p>结论要点；待办表（事项、负责人、截止，缺的写“待确认”）；一封跟进邮件。</p></div>
+            </div>
+          </div>
+          <aside class="x-notes">14:40–14:50
+现场用真实AI演示，网页上的结果做断网备份。
+讲提示词四段：角色、任务、材料、输出格式。</aside>
+        </section>
+
+        <section class="x-slide" id="s08" data-title="演示②数据整理" data-time="14:50–15:00">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">演示② · 虚构数据</p><h2>一张乱表格，<em>清洗、出图、写结论</em>。</h2><p class="head__sub">10 行虚构销售记录：有重复、空值、格式不统一。</p></div>
+            <div class="links"><button class="btn" type="button" id="d2Btn" aria-pressed="false">AI整理后</button></div>
+            <div class="table-wrap" id="d2Raw"></div>
+            <div id="d2After" hidden>
+              <div class="table-wrap" id="d2Clean"></div>
+              <p class="fineprint" id="d2Removed"></p>
+              <div class="pair">
+                <figure class="chart">
+                  <figcaption class="chart__cap">按产品汇总<small>虚构数据，元，不含缺金额的记录</small></figcaption>
+                  <div class="chart__canvas"><canvas id="salesChart" role="img" aria-label="课程C合计3500元最高，课程A 3000元，课程B 2550元"></canvas></div>
+                </figure>
+                <div class="x-out">
+                  <h3>三条结论</h3>
+                  <ol>
+                    <li>按产品看，课程C合计 3,500 元最高，但有 1 条金额缺失，需补录。</li>
+                    <li>按人看，李四合计 3,750 元最高；1 条 600 元的记录缺销售人员，需确认归属。</li>
+                    <li>原表 10 行：删除 1 条重复，统一日期、金额和产品名后，剩 9 条记录。</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+          </div>
+          <script type="application/json" id="salesData">
+            {
+              "raw": [
+                ["2026/12/1", "张三", "课程A", "1200"],
+                ["12月1日", "李四", "课程B", "¥800"],
+                ["2026-12-02", "张三", "课程A", "1,200元"],
+                ["2026/12/1", "张三", "课程A", "1200"],
+                ["2026.12.03", "王五", "课程C", ""],
+                ["2026-12-03", "李四", "课程b", "950"],
+                ["12/04", "王五", "课程C", "1500"],
+                ["2026-12-04", "", "课程A", "600"],
+                ["2026-12-05", "张三", "课程 B", "800"],
+                ["2026-12-05", "李四", "课程C", "2000"]
+              ],
+              "clean": [
+                { "date": "2026-12-01", "rep": "张三", "product": "课程A", "amount": 1200, "note": "" },
+                { "date": "2026-12-01", "rep": "李四", "product": "课程B", "amount": 800, "note": "补年份，去货币符号" },
+                { "date": "2026-12-02", "rep": "张三", "product": "课程A", "amount": 1200, "note": "统一金额格式" },
+                { "date": "2026-12-03", "rep": "王五", "product": "课程C", "amount": null, "note": "金额缺失，待补录" },
+                { "date": "2026-12-03", "rep": "李四", "product": "课程B", "amount": 950, "note": "统一产品名" },
+                { "date": "2026-12-04", "rep": "王五", "product": "课程C", "amount": 1500, "note": "补年份" },
+                { "date": "2026-12-04", "rep": "待确认", "product": "课程A", "amount": 600, "note": "缺销售人员" },
+                { "date": "2026-12-05", "rep": "张三", "product": "课程B", "amount": 800, "note": "统一产品名" },
+                { "date": "2026-12-05", "rep": "李四", "product": "课程C", "amount": 2000, "note": "" }
+              ],
+              "removed": "原第 4 行与第 1 行完全重复，已删除。"
+            }
+          </script>
+          <aside class="x-notes">14:50–15:00</aside>
+        </section>
+
+        <section class="x-slide" id="s09" data-title="演示③一句话做工具" data-time="15:00–15:10">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">演示③ · Vibe Coding</p><h2>一句话，做出一个<em>能用的小工具</em>。</h2></div>
+            <aside class="callout" aria-label="需求原文">
+              <p class="callout__head">需求原文</p>
+              <p class="callout__lead"><strong>“帮我做一个报销单计算器，输入金额和类别，自动按类别汇总。”</strong></p>
+            </aside>
+            <div class="pair">
+              <div class="x-tool x-form">
+                <div id="d3Rows" class="x-tool"></div>
+                <button class="btn" type="button" id="d3Add">＋ 加一行</button>
+              </div>
+              <div class="breakdown"><dl id="d3Sum"></dl><p class="fineprint">示例金额为虚构。</p></div>
+            </div>
+          </div>
+          <aside class="x-notes">15:00–15:10
+这是接单和产品化的起点。</aside>
+        </section>
+
+        <section class="x-slide" id="s10" data-title="茶歇" data-time="15:10–15:20">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">茶歇 10 分钟</p><h2>休息一下，<em>15:20</em> 继续。</h2></div>
+            <p class="x-clockbig" id="brk" aria-live="polite">10:00</p>
+            <div class="links x-pres"><button class="btn" type="button" id="brkBtn">开始倒计时 C</button><button class="btn" type="button" id="brkReset">重置</button></div>
+            <div class="cards">
+              <div><h3>找王磊做5分钟AI提效诊断</h3><p>带着你手头最头疼的一件工作来。</p></div>
+              <div><h3>完成能力自测</h3><p>手机上的互动页里，五道题，一分钟。</p></div>
+            </div>
+          </div>
+          <aside class="x-notes">15:10–15:20
+按 C 开始倒计时。</aside>
+        </section>
+
+        <section class="x-slide" id="s11" data-title="我的真实路径" data-time="15:20–15:40">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">我的真实路径</p><h2>从企业IT管理，到<em>一个人 + AI</em>。</h2></div>
+            <ol class="timeline">
+              <li><p class="timeline__when">11年</p><div class="timeline__what">企业IT管理（Bestseller），推动数字化与试点城市落地</div></li>
+              <li><p class="timeline__when">实践</p><div class="timeline__what">用AI做软件、游戏、Agent、自动化工作流、知识库、研发管理系统</div></li>
+              <li><p class="timeline__when">黑客松</p><div class="timeline__what">AHOLO全球黑客松第55名</div></li>
+              <li class="is-current"><p class="timeline__when">现在</p><div class="timeline__what">创立极峰FDE，联合创办起士妙动</div></li>
+            </ol>
+            <p class="x-big">一个人 + AI，可以是一个小团队。</p>
+            <div class="x-works">
+              <figure><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="30" height="22" rx="3"/><path d="M14 34h12M20 30v4"/></svg><figcaption>软件</figcaption></figure>
+              <figure><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="12" width="32" height="18" rx="9"/><path d="M12 18v6M9 21h6"/><circle cx="27" cy="19" r="1.5"/><circle cx="30" cy="23" r="1.5"/></svg><figcaption>游戏</figcaption></figure>
+              <figure><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="12" width="22" height="18" rx="5"/><path d="M20 12V6"/><circle cx="20" cy="5" r="1.5"/><circle cx="16" cy="21" r="1.5"/><circle cx="24" cy="21" r="1.5"/></svg><figcaption>Agent</figcaption></figure>
+              <figure><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="9" cy="20" r="4"/><circle cx="31" cy="10" r="4"/><circle cx="31" cy="30" r="4"/><path d="M13 19l14-7M13 21l14 7"/></svg><figcaption>自动化</figcaption></figure>
+            </div>
+          </div>
+          <aside class="x-notes">15:20–15:40
+作品卡位：待王磊替换作品截图/视频（软件 / 游戏 / Agent / 自动化）。</aside>
+        </section>
+
+        <section class="x-slide" id="s12" data-title="五种能力自测" data-time="15:40–15:50" data-aud>
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">能力自测 · 每项 1–5 分</p><h2>AI时代值钱的<em>五种能力</em>，你各几分？</h2><p class="head__sub">默认 3 分，按实际改。结果只在你自己的设备上计算。</p></div>
+            <div class="pair">
+              <form class="x-quiz" id="quiz" onsubmit="return false"></form>
+              <figure class="chart">
+                <figcaption class="chart__cap">你的能力雷达<small>自评分，1–5</small></figcaption>
+                <div class="chart__canvas"><canvas id="radar" role="img" aria-label="五种能力的自评雷达图"></canvas></div>
+              </figure>
+            </div>
+            <aside class="callout" aria-label="建议">
+              <p class="callout__head">先补这一项</p>
+              <p class="callout__lead" id="quizTip"></p>
+            </aside>
+          </div>
+          <aside class="x-notes">15:40–15:50</aside>
+        </section>
+
+        <section class="x-slide" id="s13" data-title="30天路线图" data-time="15:50–16:00">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">30天路线图</p><h2>四周，从省时间到<em>对外交付</em>。</h2></div>
+            <div class="steps">
+              <article class="step"><div class="step__intro"><p class="step__num">01</p><p class="step__eyebrow">第1周</p></div><div><h3>选1个高频重复工作，用AI省时50%</h3></div></article>
+              <article class="step"><div class="step__intro"><p class="step__num">02</p><p class="step__eyebrow">第2周</p></div><div><h3>建立提示词与模板库</h3></div></article>
+              <article class="step"><div class="step__intro"><p class="step__num">03</p><p class="step__eyebrow">第3周</p></div><div><h3>串成自动化流程，或做一个小工具</h3></div></article>
+              <article class="step"><div class="step__intro"><p class="step__num">04</p><p class="step__eyebrow">第4周</p></div><div><h3>对外交付一次</h3><p>帮同事、接一单，或发布一个作品。</p></div></article>
+            </div>
+          </div>
+          <aside class="x-notes">15:50–16:00
+一个人坚持30天很难，所以有陪跑。</aside>
+        </section>
+
+        <section class="x-slide" id="s14" data-title="课程介绍" data-time="16:00–16:15">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">下一步</p><h2>按你想走多远，选<em>一级台阶</em>。</h2></div>
+            <div class="cards">
+              <div>
+                <h3>AI提效交流群</h3>
+                <p class="quote" data-price="group">免费</p>
+                <p>每周分享一个实战用法。</p>
+              </div>
+              <div>
+                <h3>AI工作提效陪跑营 <span class="chip chip--solid">主推</span></h3>
+                <p class="quote" data-price="boost">现场公布</p>
+                <ul><li>4周，每周1次直播实操</li><li>作业点评 + 群内答疑</li><li>结营交付一个自己的提效流程</li></ul>
+                <p class="sub">适合想在本职工作里快速见效的人。</p>
+              </div>
+              <div>
+                <h3>AI技能变现实战营 <span class="chip">进阶</span></h3>
+                <p class="quote" data-price="camp">现场公布</p>
+                <ul><li>6–8周，从选方向到接第一单或上线第一个产品</li><li>作品打磨 + 1对1指导</li></ul>
+                <p class="sub">适合想做副业或转型的人。</p>
+              </div>
+            </div>
+            <aside class="callout" aria-label="现场福利"><p class="callout__head">现场福利</p><p class="callout__lead"><strong id="perk">现场报名享早鸟价，名额有限</strong></p></aside>
+          </div>
+          <aside class="x-notes">16:00–16:15
+讲适合谁、交付什么，不硬推。
+价格与福利文字在代码顶部常量 PRICES / PERK 里改。</aside>
+        </section>
+
+        <section class="x-slide" id="s15" data-title="报名意向登记" data-time="16:15–16:20" data-aud>
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">报名意向登记</p><h2>想继续往下走？<em>留个联系方式</em>。</h2><p class="head__sub">登记不等于付费，我们会联系你确认。</p></div>
+            <section class="stats"><div class="stat"><span class="stat__fig" id="suCount">0</span><span class="stat__label">已登记</span></div></section>
+            <div class="x-form x-audonly" id="suForm">
+              <label>称呼<input id="suName" maxlength="20" /></label>
+              <label>手机号或微信号<input id="suContact" maxlength="40" /></label>
+              <label>意向<select id="suIntent"><option>AI工作提效陪跑营</option><option>AI技能变现实战营</option><option>先了解，想加群</option></select></label>
+              <label class="x-full">想解决的问题（可选）<input id="suProblem" maxlength="200" /></label>
+              <button class="btn" type="button" id="suBtn">提交登记</button>
+            </div>
+            <p class="x-msg x-audonly" id="suMsg"></p>
+            <div class="links x-pres"><button class="btn" type="button" id="suShow" hidden>查看报名名单（仅讲者）</button></div>
+            <div class="table-wrap x-pres" id="suList" hidden></div>
+          </div>
+          <aside class="x-notes">16:15–16:20
+大屏只显示人数。名单按钮只有讲者本人能看到，投屏时别点开。</aside>
+        </section>
+
+        <section class="x-slide" id="s16" data-title="问答 Q&amp;A" data-time="16:20–16:50" data-aud>
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow">问答 Q&amp;A</p><h2>手机匿名提问，<em>赞多的先答</em>。</h2></div>
+            <div class="x-form x-audonly" id="qForm">
+              <label class="x-full">你的问题（匿名）<textarea id="qText" maxlength="200" placeholder="例如：没有作品怎么接第一单？"></textarea></label>
+              <button class="btn" type="button" id="qBtn">提交问题</button>
+            </div>
+            <p class="x-msg x-audonly" id="qMsg"></p>
+            <ul class="x-qs" id="qList"></ul>
+          </div>
+          <aside class="x-notes">16:20–16:50
+按赞数从高往低答，答完点“已答”。</aside>
+        </section>
+
+        <section class="x-slide" id="s17" data-title="结束" data-time="16:50–17:00">
+          <div class="x-inner">
+            <p class="x-big"><em>谢谢</em>｜自由交流 &amp; 1对1提效诊断</p>
+            <p class="x-lede">还没登记、还有问题，手机打开继续：</p>
+            <div class="x-qr x-qr--md">
+              <span class="x-qrcard"><img src="qr_audience.svg" alt="手机互动页二维码" width="370" height="370" loading="lazy" /></span>
+              <p class="x-qr__url" data-url>kevin8634.github.io/ai-course/?m=audience</p>
+            </div>
+          </div>
+          <aside class="x-notes">16:50–17:00</aside>
+        </section>
+
+        <nav class="x-bar" aria-label="翻页">
+          <span class="x-prog" id="prog"></span>
+          <button class="btn" type="button" id="prev" aria-label="上一页">←</button>
+          <span class="x-count" id="count">1 / 18</span>
+          <button class="btn" type="button" id="next" aria-label="下一页">→</button>
+          <span class="x-title" id="curTitle"></span>
+          <span class="links x-keys">
+            <button class="btn" type="button" data-k="p">讲者 P</button>
+            <button class="btn" type="button" data-k="t">时间表 T</button>
+            <button class="btn" type="button" data-k="o">总览 O</button>
+            <button class="btn" type="button" data-k="f">全屏 F</button>
+          </span>
+        </nav>
+        <button class="x-qrcorner" type="button" id="qrCorner" data-k="q" aria-label="放大二维码（Q）">
+          <span class="x-qrcard"><img src="qr_audience.svg" alt="" width="370" height="370" /></span>
+          <span>扫码参与</span>
+        </button>
+      </main>
+
+      <div class="x-qrov" id="qrOv" role="dialog" aria-label="扫码参与互动">
+        <span class="x-qrcard"><img src="qr_audience.svg" alt="手机互动页二维码" width="370" height="370" /></span>
+        <p class="x-qr__cap">微信/相机扫码 · 签到 投票 提问 报名</p>
+        <p class="x-qr__url" data-url>kevin8634.github.io/ai-course/?m=audience</p>
+      </div>
+
+      <aside class="x-sp" id="sp" aria-label="讲者模式">
+        <div class="links"><button class="btn" type="button" id="tStart">开始/暂停</button><button class="btn" type="button" id="tReset">重置</button><button class="btn" type="button" data-k="p">关闭 P</button></div>
+        <div><h3>已用时间 · 从 14:00 开讲算起</h3><p class="x-clock" id="clock">00:00</p><p class="x-msg" id="pace"></p><p class="x-msg" id="now"></p></div>
+        <div><h3>本页 · <span id="spPlan"></span></h3><p class="x-note" id="spNote"></p></div>
+        <div><h3>下一页</h3><p class="x-next" id="spNext"></p></div>
+      </aside>
+
+      <div class="x-ov" id="ov" role="dialog" aria-label="总览">
+        <div class="x-ovhead"><h2>总览</h2><button class="btn" type="button" data-k="o">关闭 O</button></div>
+        <div class="x-ov-grid" id="ovGrid"></div>
+      </div>
+      <div class="x-tt" id="tt" role="dialog" aria-label="时间表">
+        <div class="x-ovhead"><h2>时间表 · 2027年1月3日 周日</h2><button class="btn" type="button" data-k="t">关闭 T</button></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">时间</th><th scope="col">内容</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">13:30</th><td>签到暖场</td></tr>
+              <tr><th scope="row">14:00</th><td>开场与主讲介绍</td></tr>
+              <tr><th scope="row">14:15</th><td>核心观点与三条路</td></tr>
+              <tr><th scope="row">14:35</th><td>提效计算器</td></tr>
+              <tr><th scope="row">14:40</th><td>三个现场演示</td></tr>
+              <tr><th scope="row">15:10</th><td>茶歇</td></tr>
+              <tr><th scope="row">15:20</th><td>真实路径</td></tr>
+              <tr><th scope="row">15:40</th><td>能力自测</td></tr>
+              <tr><th scope="row">15:50</th><td>30天路线图</td></tr>
+              <tr><th scope="row">16:00</th><td>课程介绍</td></tr>
+              <tr><th scope="row">16:15</th><td>报名登记</td></tr>
+              <tr><th scope="row">16:20</th><td>问答</td></tr>
+              <tr><th scope="row">16:50</th><td>自由交流与1对1诊断</td></tr>
+              <tr><th scope="row">17:00</th><td>结束</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <script src="hark.js"></script>
+    <script>
+      (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var slides = [].slice.call(document.querySelectorAll(".x-slide"));
+        var N = slides.length, cur = 0;
+        var aud = new URLSearchParams(location.search).get("m") === "audience";
+        var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        var mmss = function (s) { s = Math.max(0, Math.round(s)); return pad(Math.floor(s / 60)) + ":" + pad(s % 60); };
+        var fromTwo = function (t) { var m = /(\d{1,2}):(\d{2})/.exec(t || ""); return m ? (+m[1]) * 60 + (+m[2]) - 840 : 0; };
+        var info = slides.map(function (s) {
+          var n = s.querySelector(".x-notes");
+          return { id: s.id, title: s.dataset.title, time: s.dataset.time || "", start: Math.max(0, fromTwo(s.dataset.time)), note: n ? n.textContent.trim() : "" };
+        });
+        window.XDeck = { onShow: [], aud: aud, keys: {} };
+        if (aud) { document.body.classList.remove("x-deckmode"); document.body.classList.add("x-aud"); return; }
+
+        function go(i, fromHash) {
+          cur = Math.max(0, Math.min(N - 1, i));
+          slides.forEach(function (s, k) { s.classList.toggle("is-on", k === cur); });
+          $("qrCorner").classList.toggle("is-on", slides[cur].hasAttribute("data-aud"));
+          $("qrOv").classList.remove("is-on");
+          $("count").textContent = (cur + 1) + " / " + N;
+          $("curTitle").textContent = info[cur].title + " · " + info[cur].time;
+          $("prog").style.width = ((cur + 1) / N * 100) + "%";
+          var h = "#" + info[cur].id;
+          if (!fromHash && location.hash !== h) history.replaceState(null, "", h);
+          $("spPlan").textContent = info[cur].time;
+          $("spNote").textContent = info[cur].note;
+          $("spNext").textContent = cur < N - 1 ? info[cur + 1].id + " · " + info[cur + 1].title + "（" + info[cur + 1].time + "）" : "最后一页";
+          [].forEach.call($("ovGrid").children, function (b, k) { b.setAttribute("aria-current", k === cur ? "true" : "false"); });
+          XDeck.onShow.forEach(function (f) { f(slides[cur].id); });
+          pace();
+        }
+        function fromHash() {
+          var id = location.hash.slice(1);
+          for (var i = 0; i < N; i++) if (info[i].id === id) { go(i, true); return; }
+        }
+        info.forEach(function (d, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          var n = document.createElement("span"); n.textContent = d.id.slice(1);
+          var t = document.createElement("small"); t.textContent = d.time;
+          b.appendChild(n); b.appendChild(document.createTextNode(d.title)); b.appendChild(t);
+          b.onclick = function () { toggle("ov", false); go(i); };
+          $("ovGrid").appendChild(b);
+        });
+
+        var t0 = null, spent = 0, tick;
+        function elapsed() { return spent + (t0 ? (Date.now() - t0) / 1000 : 0); }
+        function pace() {
+          var e = elapsed(), plan = info[cur].start * 60, d = e - plan;
+          $("clock").textContent = mmss(e);
+          var p = $("pace");
+          p.textContent = (t0 || spent) ? (Math.abs(d) < 60 ? "进度正好" : d > 0 ? "比计划慢 " + mmss(d) : "比计划快 " + mmss(-d)) : "14:00 开讲时按开始计时";
+          p.classList.toggle("x-late", d > 60 && !!(t0 || spent));
+          var nw = new Date();
+          $("now").textContent = "现在 " + pad(nw.getHours()) + ":" + pad(nw.getMinutes()) + " · 本页计划 " + info[cur].time;
+        }
+        function startStop() {
+          if (t0) { spent = elapsed(); t0 = null; clearInterval(tick); }
+          else { t0 = Date.now(); tick = setInterval(pace, 1000); }
+          pace();
+        }
+        $("tStart").onclick = startStop;
+        $("tReset").onclick = function () { spent = 0; if (t0) t0 = Date.now(); pace(); };
+
+        function toggle(id, on) {
+          var el = $(id), v = on == null ? !el.classList.contains("is-on") : on;
+          el.classList.toggle("is-on", v);
+          if (id === "sp") { $("deck").classList.toggle("x-sp-on", v); if (v && !t0 && !spent) startStop(); }
+        }
+        function fs() {
+          if (document.fullscreenElement) document.exitFullscreen();
+          else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+        }
+        function key(k) {
+          if (k === "f") fs();
+          else if (k === "p") toggle("sp");
+          else if (k === "t") { toggle("ov", false); toggle("tt"); }
+          else if (k === "o") { toggle("tt", false); toggle("ov"); }
+          else if (k === "c" && XDeck.keys.c) XDeck.keys.c();
+          else if (k === "q") $("qrOv").classList.toggle("is-on");
+        }
+        $("qrOv").onclick = function () { $("qrOv").classList.remove("is-on"); };
+        document.addEventListener("click", function (e) {
+          var b = e.target.closest("[data-k]"); if (b) key(b.dataset.k);
+        });
+        $("prev").onclick = function () { go(cur - 1); };
+        $("next").onclick = function () { go(cur + 1); };
+        document.addEventListener("keydown", function (e) {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { if (e.key === "Escape") e.target.blur(); return; }
+          var k = e.key;
+          if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); go(cur + 1); }
+          else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); go(cur - 1); }
+          else if (k === "Home") go(0);
+          else if (k === "End") go(N - 1);
+          else if (k === "Escape") { toggle("ov", false); toggle("tt", false); $("qrOv").classList.remove("is-on"); }
+          else if (/^[fptocq]$/i.test(k)) key(k.toLowerCase());
+        });
+        var sx = null;
+        $("deck").addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; }, { passive: true });
+        $("deck").addEventListener("touchend", function (e) {
+          if (sx == null || /INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return;
+          var dx = e.changedTouches[0].clientX - sx; sx = null;
+          if (Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1));
+        });
+        window.addEventListener("hashchange", fromHash);
+        XDeck.go = go;
+        go(0, true);
+        fromHash();
+      })();
+    </script>
+    <script>
+      /* s05 案例详情：点按钮或按 E 展开/收起 */
+      (function () {
+        var s = document.getElementById("s05"), b = document.getElementById("caseBtn");
+        if (!s || !b) return;
+        function flip() {
+          var on = !s.classList.contains("x-cases-open");
+          s.classList.toggle("x-cases-open", on);
+          b.setAttribute("aria-expanded", on ? "true" : "false");
+          b.firstChild.textContent = on ? "收起案例详情 " : "看案例详情 ";
+        }
+        b.addEventListener("click", flip);
+        document.addEventListener("keydown", function (e) {
+          if (e.metaKey || e.ctrlKey || e.altKey || XDeck.aud) return;
+          if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+          if ((e.key === "e" || e.key === "E") && s.classList.contains("is-on")) flip();
+        });
+      })();
+    </script>
+    <script src="chart.js"></script>
+    <script src="datalabels.js"></script>
+    <script src="hark-charts.js"></script>
+    <script>
+      /* ===== 可改：课程价格与现场福利 ===== */
+      var PRICES = { group: "免费", boost: "现场公布", camp: "现场公布" };
+      var PERK = "现场报名享早鸟价，名额有限";
+    </script>
+    <script>
+      (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+        var val = function (id) { return $(id).value.trim(); };
+        var fmt = function (n) { return Math.round(n).toLocaleString("zh-CN"); };
+        var fmt1 = function (n) { return (Math.round(n * 10) / 10).toLocaleString("zh-CN"); };
+        var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        var mmss = function (s) { s = Math.max(0, Math.round(s)); return pad(Math.floor(s / 60)) + ":" + pad(s % 60); };
+        var AUD = XDeck.aud;
+
+        /* 价格与福利 */
+        [].forEach.call(document.querySelectorAll("[data-price]"), function (e) { if (PRICES[e.dataset.price]) e.textContent = PRICES[e.dataset.price]; });
+        $("perk").textContent = PERK;
+
+        /* 表格小工具 */
+        function table(head, rows) {
+          var t = el("table"), th = el("thead"), tr = el("tr"), tb = el("tbody");
+          head.forEach(function (h) { var c = el("th", "", h); c.scope = "col"; tr.appendChild(c); });
+          th.appendChild(tr); t.appendChild(th);
+          rows.forEach(function (r) {
+            var row = el("tr", r.hi ? "is-highlight" : "");
+            r.cells.forEach(function (c, i) {
+              var cell = el(i ? "td" : "th", c.cls || "", c.t);
+              if (!i) cell.scope = "row";
+              if (c.small) cell.appendChild(el("small", "", c.small));
+              row.appendChild(cell);
+            });
+            tb.appendChild(row);
+          });
+          t.appendChild(tb); return t;
+        }
+
+        /* s06 提效计算器 */
+        function calc() {
+          var h = +$("cH").value || 0, p = +$("cP").value || 0, r = Math.max(0, +$("cR").value || 0);
+          $("cHv").textContent = h + " 小时"; $("cPv").textContent = p + "%";
+          var w = h * p / 100, y = w * 48;
+          $("oW").textContent = fmt1(w); $("oY").textContent = fmt(y); $("oM").textContent = "¥" + fmt(y * r); $("oD").textContent = fmt1(y / 8);
+        }
+        $("calc").addEventListener("input", calc); calc();
+
+        /* s07 会议纪要切换 */
+        $("d1Btn").onclick = function () {
+          var on = $("d1After").hidden;
+          $("d1After").hidden = !on; $("d1Raw").hidden = on;
+          this.textContent = on ? "看原始记录" : "AI整理后"; this.setAttribute("aria-pressed", on);
+        };
+
+        /* s08 数据清洗 */
+        var sales = Hark.data("salesData"), salesChart = null;
+        $("d2Raw").appendChild(table(["日期", "销售", "产品", "金额"], sales.raw.map(function (r, i) {
+          return { cells: [{ t: r[0] || "（空）", small: "第 " + (i + 1) + " 行" }, { t: r[1] || "（空）", cls: r[1] ? "" : "muted" }, { t: r[2] }, { t: r[3] || "（空）", cls: r[3] ? "" : "muted" }] };
+        })));
+        $("d2Clean").appendChild(table(["日期", "销售", "产品", "金额", "处理"], sales.clean.map(function (r) {
+          return { cells: [{ t: r.date }, { t: r.rep, cls: r.rep === "待确认" ? "muted" : "" }, { t: r.product }, { t: r.amount == null ? "待补录" : "¥" + fmt(r.amount), cls: r.amount == null ? "muted" : "num" }, { t: r.note || "—", cls: "muted" }] };
+        })));
+        $("d2Removed").textContent = sales.removed;
+        $("d2Btn").onclick = function () {
+          var on = $("d2After").hidden;
+          $("d2After").hidden = !on; $("d2Raw").hidden = on;
+          this.textContent = on ? "看原始表格" : "AI整理后"; this.setAttribute("aria-pressed", on);
+          if (on && !salesChart) {
+            var sums = {};
+            sales.clean.forEach(function (r) { if (r.amount != null) sums[r.product] = (sums[r.product] || 0) + r.amount; });
+            var labels = Object.keys(sums).sort();
+            salesChart = new Chart($("salesChart"), {
+              type: "bar",
+              data: { labels: labels, datasets: [{ label: "金额", data: labels.map(function (k) { return sums[k]; }) }] },
+              options: {
+                scales: { y: { ticks: { callback: function (v) { return "¥" + v.toLocaleString("zh-CN"); } } } },
+                plugins: { legend: { display: false }, datalabels: Object.assign({}, Hark.labels.values, { formatter: function (v) { return "¥" + v.toLocaleString("zh-CN"); } }), tooltip: { callbacks: { label: function (c) { return "¥" + c.raw.toLocaleString("zh-CN"); } } } }
+              }
+            });
+          }
+        };
+
+        /* s09 报销单计算器 */
+        var CATS = ["交通", "餐饮", "住宿", "办公", "其他"];
+        function d3Row(amount, cat) {
+          var row = el("div", "x-row"), a = el("input"), s = el("select"), x = el("button", "btn", "删除");
+          a.type = "number"; a.min = "0"; a.step = "0.01"; a.inputMode = "decimal"; a.placeholder = "金额"; a.setAttribute("aria-label", "金额"); if (amount != null) a.value = amount;
+          CATS.forEach(function (c) { var o = el("option", "", c); if (c === cat) o.selected = true; s.appendChild(o); });
+          s.setAttribute("aria-label", "类别");
+          x.type = "button"; x.onclick = function () { row.remove(); d3(); };
+          row.appendChild(a); row.appendChild(s); row.appendChild(x);
+          $("d3Rows").appendChild(row);
+        }
+        function d3() {
+          var sums = {}, total = 0;
+          [].forEach.call($("d3Rows").children, function (r) {
+            var v = parseFloat(r.querySelector("input").value);
+            if (v > 0) { var c = r.querySelector("select").value; sums[c] = (sums[c] || 0) + v; total += v; }
+          });
+          var dl = $("d3Sum"); dl.innerHTML = "";
+          var money = function (n) { return "¥" + n.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+          CATS.forEach(function (c) {
+            if (!sums[c]) return;
+            var row = el("div", "row"); row.appendChild(el("dt", "", c)); row.appendChild(el("dd", "", money(sums[c]))); dl.appendChild(row);
+          });
+          var tr = el("div", "row row--total"); tr.appendChild(el("dt", "", "合计")); tr.appendChild(el("dd", "", money(total))); dl.appendChild(tr);
+        }
+        $("d3Rows").addEventListener("input", d3); $("d3Rows").addEventListener("change", d3);
+        $("d3Add").onclick = function () { d3Row(null, "交通"); d3(); };
+        d3Row(35, "交通"); d3Row(128, "餐饮"); d3Row(46.5, "交通"); d3Row(399, "住宿"); d3();
+
+        /* s10 茶歇倒计时 */
+        var left = 600, bt = null;
+        function bdraw() { $("brk").textContent = left > 0 ? mmss(left) : "茶歇结束"; $("brkBtn").textContent = bt ? "暂停 C" : "开始倒计时 C"; }
+        function btoggle() {
+          if (bt) { clearInterval(bt); bt = null; }
+          else { if (left <= 0) left = 600; bt = setInterval(function () { left--; if (left <= 0) { clearInterval(bt); bt = null; } bdraw(); }, 1000); }
+          bdraw();
+        }
+        XDeck.keys.c = btoggle; $("brkBtn").onclick = btoggle;
+        $("brkReset").onclick = function () { if (bt) clearInterval(bt); bt = null; left = 600; bdraw(); };
+
+        /* s12 五种能力自测 */
+        var AB = ["能把问题说清楚", "能拆成步骤", "能判断AI结果对不对", "能把结果交付给别人用", "持续学习新工具"];
+        var TIPS = ["每次用AI前，先写三句话：目标是什么、背景是什么、要什么格式。", "把一项常做的工作写成 5 步清单，再让AI一步一步做。", "给AI的结果定 3 条验收标准，逐条核对后再用。", "把一次AI做出的结果，整理成别人拿来就能用的模板或文档。", "每周固定 1 小时，试一个新工具，记下一个用法。"];
+        var quiz = $("quiz");
+        AB.forEach(function (q, i) {
+          var f = el("fieldset"); f.appendChild(el("legend", "", "①②③④⑤".charAt(i) + " " + q));
+          for (var v = 1; v <= 5; v++) {
+            var l = el("label"), r = el("input"); r.type = "radio"; r.name = "a" + i; r.value = v; if (v === 3) r.checked = true;
+            l.appendChild(r); l.appendChild(document.createTextNode(v)); f.appendChild(l);
+          }
+          quiz.appendChild(f);
+        });
+        var radar = new Chart($("radar"), {
+          type: "radar",
+          data: { labels: AB, datasets: [{ label: "自评", data: [3, 3, 3, 3, 3], fill: true }] },
+          options: { scales: { r: { min: 0, max: 5, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } }
+        });
+        function scoreQuiz() {
+          var s = AB.map(function (q, i) { var c = quiz.querySelector("input[name=a" + i + "]:checked"); return c ? +c.value : 3; });
+          radar.data.datasets[0].data = s; radar.update();
+          var lo = s.indexOf(Math.min.apply(null, s)), tip = $("quizTip"); tip.innerHTML = "";
+          tip.appendChild(el("strong", "", "①②③④⑤".charAt(lo) + " " + AB[lo] + "（" + s[lo] + " 分）。"));
+          tip.appendChild(document.createTextNode(" " + TIPS[lo]));
+        }
+        quiz.addEventListener("change", scoreQuiz); scoreQuiz();
+
+        /* ===== 现场共享数据：观众无需登录，按设备区分 ===== */
+        var OPTS = [["eff", "①提效变现"], ["gig", "②技能接单"], ["product", "③产品化"]];
+        var ROLES = ["运营/市场", "行政/人事", "财务", "销售/客服", "设计/内容", "技术/IT", "学生", "自由职业/创业", "其他"];
+        var HOURS = ["<3小时", "3–8小时", "8–15小时", ">15小时"];
+        var live = true, D = null, busy = false, showList = false;
+
+        /* 设备 id：优先网址里的 d，其次本机存储，都没有就新生成并写回网址 */
+        var DEV = (function () {
+          var p = new URLSearchParams(location.search), d = p.get("d");
+          if (!d || !/^[a-z0-9]{8,32}$/.test(d)) { try { d = localStorage.getItem("x-ai-dev"); } catch (e) { d = null; } }
+          if (!d || !/^[a-z0-9]{8,32}$/.test(d)) d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+          try { localStorage.setItem("x-ai-dev", d); } catch (e) {}
+          if (AUD && p.get("d") !== d) { p.set("d", d); try { history.replaceState(null, "", location.pathname + "?" + p.toString() + location.hash); } catch (e) {} }
+          return d;
+        })();
+        var MINE = { vote: null, ups: {}, ci: false, su: false };
+        try { var m0 = JSON.parse(localStorage.getItem("x-ai-mine-" + DEV)); if (m0) MINE = Object.assign(MINE, m0); } catch (e) {}
+        function saveMine() { try { localStorage.setItem("x-ai-mine-" + DEV, JSON.stringify(MINE)); } catch (e) {} }
+
+        var local = {
+          k: "x-ai-class-v2",
+          get: function () { try { return JSON.parse(localStorage.getItem(this.k)) || {}; } catch (e) { return this.mem || {}; } },
+          view: function (s) {
+            var c = s.ci, q = s.q || [], votes = {};
+            OPTS.forEach(function (o) { votes[o[0]] = s.vote === o[0] ? 1 : 0; });
+            return { slide: s.slide || 0, isOwner: true,
+              checkin: { count: c ? 1 : 0, roles: ROLES.map(function (r) { return { label: r, n: c && c.role === r ? 1 : 0 }; }), hours: HOURS.map(function (h) { return { label: h, n: c && c.hours === h ? 1 : 0 }; }), wishes: c && c.wish ? [c.wish] : [] },
+              votes: votes,
+              questions: q.map(function (x) { return { id: x.id, text: x.text, votes: x.up ? 1 : 0, answered: !!x.ans }; }),
+              signups: { count: s.su ? 1 : 0, list: s.su ? [s.su] : [] } };
+          },
+          load: function () { return Promise.resolve({ outcome: "saved", data: this.view(this.get()) }); },
+          run: function (a, i) {
+            var s = this.get(), f = function (id) { return (s.q || []).filter(function (x) { return x.id === id; })[0]; };
+            if (a === "checkin") s.ci = { role: i.role, hours: i.hours, wish: i.wish };
+            if (a === "vote") s.vote = i.option;
+            if (a === "ask") { s.q = (s.q || []).filter(function (x) { return x.id !== i.id; }); s.q.push({ id: i.id, text: i.text }); }
+            if (a === "upvote" && f(i.id)) f(i.id).up = i.on;
+            if (a === "answer" && f(i.id)) f(i.id).ans = i.answered;
+            if (a === "signup") s.su = { name: i.name, contact: i.contact, intent: i.intent, problem: i.problem };
+            if (a === "set_slide") s.slide = i.slide;
+            this.mem = s;
+            try { localStorage.setItem(this.k, JSON.stringify(s)); } catch (e) {}
+            return this.load();
+          }
+        };
+        var SB_URL = "https://xkayeggrbvcqysblvhps.supabase.co", SB_KEY = "sb_publishable_GYHFznYRM3q8ulOWzhk3Eg_t4_EjDzG";
+        var OWNER_K = (function () { var p = new URLSearchParams(location.search), k = p.get("k");
+          try { if (k) { localStorage.setItem("x-ai-k", k); p.delete("k"); history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p.toString() : "") + location.hash); } else k = localStorage.getItem("x-ai-k"); } catch (e) {}
+          return AUD ? "" : (k || ""); })();
+        function sbRpc(fn, body) {
+          var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 10000);
+          return fetch(SB_URL + "/rest/v1/rpc/" + fn, { method: "POST", signal: c.signal, headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) })
+            .then(function (r) { clearTimeout(t); if (r.status === 429) throw { code: "rate_limited" }; if (!r.ok) throw { code: "http" }; return r.json(); }, function () { clearTimeout(t); throw { code: "timeout" }; });
+        }
+        var api = {
+          load: function () { return sbRpc("ac_load", { k: OWNER_K }).then(function (d) { return { outcome: "saved", data: d }; }); },
+          run: function (a, i) { i = Object.assign({ device: DEV }, i || {}); return sbRpc("ac_run", { a: a, i: i, k: OWNER_K }).then(function (r) { return r.refused ? { outcome: "refused", refusal: r.refused } : { outcome: "saved", data: r.data }; }); }
+        };
+        var ERR = { not_viewer: "暂时无法提交，请联系现场工作人员。", sign_in: "暂时无法提交，请联系现场工作人员。", rate_limited: "提交的人太多了，稍等几秒再试。", daily_limit: "本页今天的互动次数已用完。", timeout: "网络超时，请再试一次。" };
+
+        var barOpts = function (horizontal) {
+          return { indexAxis: horizontal ? "y" : "x", scales: horizontal ? { x: { ticks: { stepSize: 1 } } } : { y: { ticks: { stepSize: 1 } } }, plugins: { legend: { display: false }, datalabels: Hark.labels.values } };
+        };
+        var roleChart = new Chart($("roleChart"), { type: "bar", data: { labels: ROLES, datasets: [{ label: "人数", data: ROLES.map(function () { return 0; }) }] }, options: barOpts(true) });
+        var hoursChart = new Chart($("hoursChart"), { type: "bar", data: { labels: HOURS, datasets: [{ label: "人数", data: HOURS.map(function () { return 0; }) }] }, options: barOpts(false) });
+        var voteChart = new Chart($("voteChart"), { type: "bar", data: { labels: OPTS.map(function (o) { return o[1]; }), datasets: [{ label: "票数", data: [0, 0, 0] }] }, options: barOpts(true) });
+
+        function drawList() {
+          var sl = $("suList"), ok = D && D.isOwner && !AUD && showList;
+          sl.hidden = !ok; sl.innerHTML = "";
+          if (!ok) return;
+          if (!D.signups.list.length) { sl.appendChild(el("p", "sub", "还没有人登记。")); return; }
+          sl.appendChild(table(["称呼", "联系方式", "意向", "想解决的问题"], D.signups.list.map(function (s) { return { cells: [{ t: s.name }, { t: s.contact }, { t: s.intent }, { t: s.problem || "—", cls: "muted" }] }; })));
+        }
+        function draw(d) {
+          D = d;
+          var c = d.checkin;
+          $("ciCount").textContent = c.count;
+          roleChart.data.datasets[0].data = c.roles.map(function (r) { return r.n; }); roleChart.update();
+          hoursChart.data.datasets[0].data = c.hours.map(function (r) { return r.n; }); hoursChart.update();
+          var wall = $("wall"); wall.innerHTML = "";
+          c.wishes.slice().reverse().forEach(function (w) { wall.appendChild(el("span", "pill", w)); });
+          if (!c.wishes.length) wall.appendChild(el("span", "sub", "签到时写下的词条会出现在这里。"));
+          if (MINE.ci && !$("ciMsg").textContent) $("ciMsg").textContent = "你已签到，可以修改后重新提交。";
+
+          [].forEach.call($("voteOpts").children, function (b) { var on = b.dataset.opt === MINE.vote; b.classList.toggle("x-on", on); b.setAttribute("aria-pressed", on); });
+          voteChart.data.datasets[0].data = OPTS.map(function (o) { return d.votes[o[0]] || 0; }); voteChart.update();
+
+          var ql = $("qList"); ql.innerHTML = "";
+          d.questions.slice().sort(function (a, b) { return a.answered - b.answered || b.votes - a.votes; }).forEach(function (q) {
+            var li = el("li", q.answered ? "is-done" : ""), p = el("p", "", q.text);
+            if (q.answered) p.appendChild(el("small", "", "已答"));
+            li.appendChild(p);
+            if (AUD) {
+              var mine = !!MINE.ups[q.id];
+              var up = el("button", "btn" + (mine ? " x-on" : ""), "👍 " + q.votes);
+              up.type = "button"; up.setAttribute("aria-label", "点赞，当前 " + q.votes); up.setAttribute("aria-pressed", mine);
+              up.onclick = function () {
+                var on = !MINE.ups[q.id];
+                act("upvote", { device: DEV, id: q.id, on: on }, up, "qMsg", null, function () { if (on) MINE.ups[q.id] = 1; else delete MINE.ups[q.id]; saveMine(); draw(D); });
+              };
+              li.appendChild(up);
+            } else {
+              li.appendChild(el("span", "pill", "👍 " + q.votes));
+              if (d.isOwner) {
+                var an = el("button", "btn", q.answered ? "恢复" : "已答"); an.type = "button";
+                an.onclick = function () { act("answer", { id: q.id, answered: !q.answered }, an, "qMsg"); };
+                li.appendChild(an);
+              }
+            }
+            ql.appendChild(li);
+          });
+          if (!d.questions.length) ql.appendChild(el("li", "sub", AUD ? "还没有问题，第一个提吧。" : "还没有问题。手机打开互动页即可匿名提问。"));
+
+          $("suCount").textContent = d.signups.count;
+          if (MINE.su && !$("suMsg").textContent) $("suMsg").textContent = "你已登记，可以修改后重新提交。";
+          $("suShow").hidden = !(d.isOwner && !AUD);
+          drawList();
+
+          if (AUD && d.slide != null) {
+            var t = document.getElementById("s" + pad(d.slide));
+            if (t) $("audNow").textContent = "讲者正在讲：" + t.dataset.title + "。";
+          }
+        }
+        function refresh() {
+          if (busy) return; busy = true;
+          api.load().then(function (r) { if (r.outcome === "saved") draw(r.data); }, function () {}).then(function () { busy = false; });
+        }
+        function act(a, input, btn, msgId, okText, onOk) {
+          if (btn) btn.disabled = true;
+          return api.run(a, input).then(function (r) {
+            if (r.outcome === "saved") { if (okText) $(msgId).textContent = okText; if (onOk) onOk(); draw(r.data); }
+            else if (r.outcome === "refused") $(msgId).textContent = r.refusal;
+            return r;
+          }, function (e) { $(msgId).textContent = ERR[e && e.code] || "出了点问题，请再试一次。"; refresh(); })
+            .then(function (r) { if (btn) btn.disabled = false; return r; });
+        }
+
+        $("ciBtn").onclick = function () {
+          var role = $("ciRole").value, hours = $("ciHours").value;
+          if (!role || !hours) { $("ciMsg").textContent = "请选择岗位和每周重复性工作时间。"; return; }
+          act("checkin", { device: DEV, role: role, hours: hours, wish: val("ciWish") }, this, "ciMsg", "签到成功，欢迎！", function () { MINE.ci = true; saveMine(); });
+        };
+        [].forEach.call($("voteOpts").children, function (b) {
+          b.onclick = function () { act("vote", { device: DEV, option: b.dataset.opt }, b, "voteMsg", "已投给「" + b.textContent + "」，可以改选。", function () { MINE.vote = b.dataset.opt; saveMine(); }); };
+        });
+        $("qBtn").onclick = function () {
+          var t = val("qText");
+          if (!t) { $("qMsg").textContent = "请先写下你的问题。"; return; }
+          var id = "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+          act("ask", { device: DEV, id: id, text: t }, this, "qMsg", "已匿名提交，谢谢！", function () { $("qText").value = ""; });
+        };
+        $("suBtn").onclick = function () {
+          var n = val("suName"), c = val("suContact");
+          if (!n || !c) { $("suMsg").textContent = "请填写称呼和手机号或微信号。"; return; }
+          act("signup", { device: DEV, name: n, contact: c, intent: $("suIntent").value, problem: val("suProblem") }, this, "suMsg", "登记成功，我们会尽快联系你。", function () { MINE.su = true; saveMine(); });
+        };
+        $("suShow").onclick = function () { showList = !showList; this.textContent = showList ? "收起报名名单" : "查看报名名单（仅讲者）"; drawList(); };
+        var ENTER = { ciWish: "ciBtn", qText: "qBtn", suName: "suBtn", suContact: "suBtn", suProblem: "suBtn" };
+        Object.keys(ENTER).forEach(function (id) {
+          $(id).addEventListener("keydown", function (e) {
+            if (e.key === "Enter" && !e.isComposing && !(id === "qText" && e.shiftKey)) { e.preventDefault(); $(ENTER[id]).click(); }
+          });
+        });
+
+        [].forEach.call(document.querySelectorAll("[data-url]"), function (e) {
+          e.textContent = "kevin8634.github.io/ai-course/?m=audience";
+        });
+        if (!live) {
+          ["ciMsg", "voteMsg", "qMsg", "suMsg"].forEach(function (id) { $(id).textContent = "离线模式：数据只保存在这台设备上。在 Hark 中打开即可实时互动。"; });
+        }
+
+        var on = document.querySelector(".x-slide.is-on");
+        var LIVE = { s03: 1, s05: 1, s15: 1, s16: 1 }, cur = on ? on.id : "s00", st;
+        if (!AUD) {
+          XDeck.onShow.push(function (id) {
+            cur = id; refresh();
+            if (live && D && D.isOwner) {
+              clearTimeout(st);
+              st = setTimeout(function () { api.run("set_slide", { slide: +id.slice(1) }).catch(function () {}); }, 1500);
+            }
+          });
+        }
+        refresh();
+        if (live) setInterval(function () { if (AUD || LIVE[cur]) refresh(); }, AUD ? 5000 : 3000);
+      })();
+    </script>
+  </body>
+</html>
