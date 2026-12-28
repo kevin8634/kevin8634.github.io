@@ -489,6 +489,39 @@
       .x-deckmode .x-rc__sum .x-inv__counts { margin: 0; }
       .x-deckmode .x-rc__sum ul { flex: 1 0 100%; gap: 2px; }
       .x-deckmode .x-rc__sum li { font: var(--type-caption); line-height: var(--lh-label); }
+
+      /* ===== 六步知识闭环：步骤徽标、s02 六步条、新屏 s04b / s13b、s11 最小交付 ===== */
+      #s04b { --n: "04b"; } #s13b { --n: "13b"; }
+      .x-step { display: inline-flex; align-items: center; justify-content: center; min-width: 2em; height: 2em; padding: 0 var(--space-2); margin-right: var(--space-2); border-radius: var(--r-pill); border: 1px solid var(--color-line); background: var(--color-surface-2); color: var(--color-on-surface); font: var(--weight-medium) var(--fs-label)/1 var(--sans); letter-spacing: 0; vertical-align: middle; }
+      .x-mainline { font: var(--weight-medium) var(--fs-headline)/var(--lh-headline) var(--sans); color: var(--color-on-surface); letter-spacing: -0.01em; }
+      .x-loop { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2) var(--space-3); overflow-x: auto; font: var(--weight-medium) var(--fs-body)/var(--lh-body) var(--sans); color: var(--color-body); white-space: nowrap; }
+      .x-loop li + li::before { content: "→"; margin-right: var(--space-3); color: var(--color-muted); }
+      .x-loop li.x-loop__back::before { content: none; }
+      .x-loop__back { padding: var(--space-1) var(--space-3); border: 1px dashed var(--color-line); border-radius: var(--r-pill); color: var(--color-muted); }
+      @media (max-width: 899px) { .x-loop { flex-wrap: wrap; } }
+      .x-take { font: var(--weight-medium) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-on-surface); }
+      #s04b .stat__label { font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-body); max-width: 30ch; }
+      .x-xl { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+      @media (max-width: 1099px) { .x-xl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 599px) { .x-xl { grid-template-columns: minmax(0, 1fr); } }
+      .x-xl li { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-4) var(--space-5); border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-surface-2); }
+      .x-xl__from { font: var(--weight-medium) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); letter-spacing: 0.04em; }
+      .x-xl__to { font: var(--weight-bold) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-on-surface); }
+      .x-xl__eg { font: var(--weight-regular) var(--size-small)/var(--lh-body) var(--sans); color: var(--color-body); }
+      .x-xl__eg b { color: var(--color-on-surface); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+      .x-data { font: var(--weight-regular) var(--size-small)/var(--lh-body) var(--sans); color: var(--color-body); }
+      .x-data small { display: block; font-size: var(--fs-label); color: var(--color-muted); }
+      .x-report { list-style: none; margin: 0; padding: 0; counter-reset: rep; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3) var(--space-5); }
+      @media (max-width: 899px) { .x-report { grid-template-columns: minmax(0, 1fr); } }
+      .x-report li { counter-increment: rep; display: flex; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-line); font: var(--weight-medium) var(--fs-body)/var(--lh-body) var(--sans); color: var(--color-on-surface); }
+      .x-report li::before { content: counter(rep); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+      .x-deckmode :is(#s04b, #s11, #s13b) .x-inner { gap: var(--space-4); }
+      .x-deckmode #s13b .x-inner > .head h2 { font-size: min(var(--fs-hero), 6.4vh); }
+      .x-deckmode #s13b .callout { padding: var(--space-4) var(--space-5); }
+      .x-deckmode #s11 .callout { padding: var(--space-3) var(--space-4); }
+      .x-deckmode #s11 .x-big { font-size: min(var(--fs-display), 5vh); }
+      .x-deckmode #s11 .x-works figure { aspect-ratio: auto; height: min(150px, 13vh); }
+      .x-deckmode #s11 .timeline li { padding-block: var(--space-2); }
     </style>
   </head>
   <body class="x-deckmode">
@@ -538,8 +571,18 @@
 
         <section class="x-slide" id="s02" data-title="这份课件是AI做的" data-time="14:05–14:10">
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">先说一件事</p><h2>这份课件本身，就是<em>AI做的</em>。</h2><p class="head__sub">不是PPT，是AI做的可交互网站，你们正在用手机和它互动。</p></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">①</span>先说一件事</p><h2>这份课件本身，就是<em>AI做的</em>。</h2><p class="head__sub">不是PPT，是AI做的可交互网站，你们正在用手机和它互动。</p></div>
             <p class="x-big">今天带走的不是工具清单，而是一条能赚钱的路。</p>
+            <p class="x-mainline">市场为你的判断力付费，AI 只是放大器。</p>
+            <ol class="x-loop" aria-label="六步知识闭环">
+              <li>① 认知重建</li>
+              <li>② 需求在哪</li>
+              <li>③ 资产盘点</li>
+              <li>④ 能力补齐</li>
+              <li>⑤ 验证交付</li>
+              <li>⑥ 变现放大</li>
+              <li class="x-loop__back" aria-label="回到①，循环复利">↻ 回到① · 复利</li>
+            </ol>
           </div>
           <aside class="x-notes">14:05–14:10</aside>
         </section>
@@ -574,7 +617,7 @@
 
         <section class="x-slide" id="s04" data-title="为什么少数人赚到钱" data-time="14:15–14:25">
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">核心观点</p><h2>AI工具人人都有，为什么只有<em>少数人赚到钱</em>？</h2></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">①</span>核心观点</p><h2>AI工具人人都有，为什么只有<em>少数人赚到钱</em>？</h2></div>
             <div class="cards x-cols">
               <div><h3><span class="x-no">①</span> 会用 ≠ 会解决问题</h3><p>价值来自把问题说清楚、把流程拆开。</p></div>
               <div><h3><span class="x-no">②</span> AI给初稿，人负责判断和验收</h3><p>结果对不对、能不能用，最后要你来把关。</p></div>
@@ -584,9 +627,26 @@
           <aside class="x-notes">14:15–14:25</aside>
         </section>
 
-        <section class="x-slide" id="s05" data-title="AI变现的三条路" data-time="14:25–14:35" data-aud>
+        <section class="x-slide" id="s04b" data-title="需求在哪" data-time="14:25–14:30">
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">三条路 · 现场投票</p><h2>AI变现的<em>三条路</em>，你想走哪条？</h2></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">②</span>市场需求 · 美国数据</p><h2>钱在往哪流？流向<em>「把 AI 用进老行业」</em>的人。</h2></div>
+            <section class="stats">
+              <div class="stat"><span class="stat__fig">+109%</span><span class="stat__label">明确要求 AI 的技能，自由职业收入同比增长（Upwork，美国需求方，2025 vs 2024）</span></div>
+              <div class="stat"><span class="stat__fig">+329%</span><span class="stat__label">AI 视频生成与剪辑，增长最快的创意技能（Upwork）</span></div>
+              <div class="stat"><span class="stat__fig">77%</span><span class="stat__label">企业主说 AI 让他们更需要专业、按需的外部人才，而不是全职员工（Upwork 2025年10月调查，349位企业主）</span></div>
+            </section>
+            <p class="x-take">增长最快的不是纯技术岗，而是「行业经验 + AI」。这正是职场人的机会。</p>
+            <p class="fineprint">来源：Upwork In-Demand Skills 2026 新闻稿（2026-02-04）。</p>
+          </div>
+          <aside class="x-notes">14:25–14:30
+② 需求在哪：先看钱往哪流。
+三个数：AI技能收入 +109%、AI视频 +329%、77% 企业主更需要按需外部人才。
+落点：增长最快的是「行业经验 + AI」——你的老本行就是资产，下一屏先预览三条变现路。</aside>
+        </section>
+
+        <section class="x-slide" id="s05" data-title="AI变现的三条路" data-time="14:30–14:40" data-aud>
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow"><span class="x-step">⑥ 预览</span>三条路 · 现场投票</p><h2>AI变现的<em>三条路</em>，你想走哪条？</h2></div>
             <div class="cards x-cols">
               <div><h3><span class="x-no">①</span> 提效变现 <span class="dot">最快见效</span></h3><ul><li>适合谁：有本职工作、想先在岗位上见效的人</li><li>起步门槛：低，从手头的工作开始</li><li>例子：周报、会议纪要、表格分析、方案初稿</li></ul>
                 <div class="x-case">
@@ -639,7 +699,8 @@
               <div class="chart__canvas"><canvas id="voteChart" role="img" aria-label="三条变现路的现场票数"></canvas></div>
             </figure>
           </div>
-          <aside class="x-notes">14:25–14:35
+          <aside class="x-notes">14:30–14:40
+⑥ 预览：开头先抛出三条路，让大家知道终点在哪，后面③④⑤一步步补齐，最后回到⑥展开。
 三条都讲，重点讲第一条：最快见效。
 
 先讲三条路，再用三个案例各一句话落地（按 E 展开详情）：
@@ -652,9 +713,9 @@
 提醒脚注：均为自述，闲鱼AI卖家月均成交897元，多数人是副业级收入。</aside>
         </section>
 
-        <section class="x-slide" id="s06" data-title="AI提效计算器" data-time="14:35–14:40" data-aud>
+        <section class="x-slide" id="s06" data-title="AI提效计算器" data-time="14:40–14:45" data-aud>
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">AI提效计算器</p><h2>AI一年能替你省下<em>多少时间</em>？</h2><p class="head__sub">拖一拖，填你自己的数。</p></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">③</span>AI提效计算器</p><h2>AI一年能替你省下<em>多少时间</em>？</h2><p class="head__sub">拖一拖，填你自己的数。</p></div>
             <div class="x-form" id="calc">
               <label>每周重复性工作 <b id="cHv">10 小时</b><input type="range" id="cH" min="0" max="30" step="1" value="10" /></label>
               <label>AI能节省的比例 <b id="cPv">40%</b><input type="range" id="cP" min="20" max="70" step="5" value="40" /></label>
@@ -668,12 +729,12 @@
             </section>
             <p class="fineprint">估算：一年按 48 周、每个工作日按 8 小时计算。</p>
           </div>
-          <aside class="x-notes">14:35–14:40</aside>
+          <aside class="x-notes">14:40–14:45</aside>
         </section>
 
-        <section class="x-slide" id="s07" data-title="演示①会议纪要" data-time="14:40–14:50">
+        <section class="x-slide" id="s07" data-title="演示①会议纪要" data-time="14:45–14:55">
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">演示① · 虚构示例</p><h2>一段乱糟糟的会议记录，变成<em>纪要、待办和邮件</em>。</h2></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">④</span>演示① · 虚构示例</p><h2>一段乱糟糟的会议记录，变成<em>纪要、待办和邮件</em>。</h2></div>
             <div class="links"><button class="btn" type="button" id="d1Btn" aria-pressed="false">AI整理后</button></div>
             <div class="x-out" id="d1Raw">
               <h3>原始记录（录音转文字，虚构）</h3>
@@ -717,14 +778,14 @@
               <div><h3>输出格式</h3><p>结论要点；待办表（事项、负责人、截止，缺的写“待确认”）；一封跟进邮件。</p></div>
             </div>
           </div>
-          <aside class="x-notes">14:40–14:50
+          <aside class="x-notes">14:45–14:55
 现场用真实AI演示，网页上的结果做断网备份。
 讲提示词四段：角色、任务、材料、输出格式。</aside>
         </section>
 
-        <section class="x-slide" id="s08" data-title="演示②数据整理" data-time="14:50–15:00">
+        <section class="x-slide" id="s08" data-title="演示②数据整理" data-time="14:55–15:05">
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">演示② · 虚构数据</p><h2>一张乱表格，<em>清洗、出图、写结论</em>。</h2><p class="head__sub">10 行虚构销售记录：有重复、空值、格式不统一。</p></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">④</span>演示② · 虚构数据</p><h2>一张乱表格，<em>清洗、出图、写结论</em>。</h2><p class="head__sub">10 行虚构销售记录：有重复、空值、格式不统一。</p></div>
             <div class="links"><button class="btn" type="button" id="d2Btn" aria-pressed="false">AI整理后</button></div>
             <div class="table-wrap" id="d2Raw"></div>
             <div id="d2After" hidden>
@@ -774,12 +835,12 @@
               "removed": "原第 4 行与第 1 行完全重复，已删除。"
             }
           </script>
-          <aside class="x-notes">14:50–15:00</aside>
+          <aside class="x-notes">14:55–15:05</aside>
         </section>
 
-        <section class="x-slide" id="s09" data-title="演示③一句话做工具" data-time="15:00–15:10" data-aud>
+        <section class="x-slide" id="s09" data-title="演示③一句话做工具" data-time="15:05–15:15" data-aud>
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">演示③ · Vibe Coding</p><h2>一句话，做出一个<em>能用的小工具</em>。</h2></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">④</span>演示③ · Vibe Coding</p><h2>一句话，做出一个<em>能用的小工具</em>。</h2></div>
             <div class="links x-seg" role="tablist" aria-label="演示案例">
               <button class="btn x-on" type="button" role="tab" id="tab09c" aria-controls="s09c" aria-selected="true">发票报销台账</button>
               <button class="btn" type="button" role="tab" id="tab09b" aria-controls="s09b" aria-selected="false" tabindex="-1">对账小工具</button>
@@ -876,13 +937,13 @@
               <p class="fineprint">示例数据为虚构。现场可以换成你自己的表格。</p>
             </div>
           </div>
-          <aside class="x-notes">15:00–15:10
+          <aside class="x-notes">15:05–15:15
 默认演示发票报销台账（年底人人都要报销）。先念需求原文，现场把几张票据照片丢给AI，同时强调三条规则：看不清不许猜、日期不许改、按发票号码查重——这就是‘人负责判断和验收’。备选：财务多选对账小工具（按2），想演规则计算选报销单计算器（按3）。</aside>
         </section>
 
-        <section class="x-slide" id="s10" data-title="茶歇" data-time="15:10–15:20">
+        <section class="x-slide" id="s10" data-title="茶歇" data-time="15:15–15:25">
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">茶歇 10 分钟</p><h2>休息一下，<em>15:20</em> 继续。</h2></div>
+            <div class="head"><p class="head__eyebrow">茶歇 10 分钟</p><h2>休息一下，<em>15:25</em> 继续。</h2></div>
             <p class="x-clockbig" id="brk" aria-live="polite">10:00</p>
             <div class="links x-pres"><button class="btn" type="button" id="brkBtn">开始倒计时 C</button><button class="btn" type="button" id="brkReset">重置</button></div>
             <div class="cards">
@@ -890,13 +951,13 @@
               <div><h3>完成能力自测</h3><p>手机上的互动页里，五道题，一分钟。</p></div>
             </div>
           </div>
-          <aside class="x-notes">15:10–15:20
+          <aside class="x-notes">15:15–15:25
 按 C 开始倒计时。</aside>
         </section>
 
-        <section class="x-slide" id="s11" data-title="我的真实路径" data-time="15:20–15:40">
+        <section class="x-slide" id="s11" data-title="我的真实路径" data-time="15:25–15:45">
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">我的真实路径</p><h2>从企业IT管理，到<em>一个人 + AI</em>。</h2></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">⑤</span>我的真实路径</p><h2>从企业IT管理，到<em>一个人 + AI</em>。</h2></div>
             <ol class="timeline">
               <li><p class="timeline__when">11年</p><div class="timeline__what">企业IT管理（Bestseller），推动数字化与试点城市落地</div></li>
               <li><p class="timeline__when">实践</p><div class="timeline__what">用AI做软件、游戏、Agent、自动化工作流、知识库、研发管理系统</div></li>
@@ -904,6 +965,10 @@
               <li class="is-current"><p class="timeline__when">现在</p><div class="timeline__what">创立极峰FDE，联合创办起士妙动</div></li>
             </ol>
             <p class="x-big">一个人 + AI，可以是一个小团队。</p>
+            <aside class="callout" aria-label="验证交付">
+              <p class="callout__head"><span class="x-step">⑤</span>验证交付</p>
+              <p class="callout__lead"><strong>先卖一次，再放大。没被付过钱的技能只是爱好。</strong>最小交付 = 固定范围、固定价格、固定交付时间——比如把今天的发票台账，给一位同事或朋友做一次。</p>
+            </aside>
             <div class="x-works">
               <figure><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="30" height="22" rx="3"/><path d="M14 34h12M20 30v4"/></svg><figcaption>软件</figcaption></figure>
               <figure><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="12" width="32" height="18" rx="9"/><path d="M12 18v6M9 21h6"/><circle cx="27" cy="19" r="1.5"/><circle cx="30" cy="23" r="1.5"/></svg><figcaption>游戏</figcaption></figure>
@@ -911,13 +976,13 @@
               <figure><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="9" cy="20" r="4"/><circle cx="31" cy="10" r="4"/><circle cx="31" cy="30" r="4"/><path d="M13 19l14-7M13 21l14 7"/></svg><figcaption>自动化</figcaption></figure>
             </div>
           </div>
-          <aside class="x-notes">15:20–15:40
+          <aside class="x-notes">15:25–15:45
 作品卡位：待王磊替换作品截图/视频（软件 / 游戏 / Agent / 自动化）。</aside>
         </section>
 
-        <section class="x-slide" id="s12" data-title="五种能力自测" data-time="15:40–15:50" data-aud>
+        <section class="x-slide" id="s12" data-title="五种能力自测" data-time="15:45–15:55" data-aud>
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">能力自测 · 每项 1–5 分</p><h2>AI时代值钱的<em>五种能力</em>，你各几分？</h2><p class="head__sub">默认 3 分，按实际改。结果只在你自己的设备上计算。</p></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">③</span>能力自测 · 每项 1–5 分</p><h2>AI时代值钱的<em>五种能力</em>，你各几分？</h2><p class="head__sub">默认 3 分，按实际改。结果只在你自己的设备上计算。</p></div>
             <div class="pair">
               <form class="x-quiz" id="quiz" onsubmit="return false"></form>
               <figure class="chart">
@@ -930,12 +995,12 @@
               <p class="callout__lead" id="quizTip"></p>
             </aside>
           </div>
-          <aside class="x-notes">15:40–15:50</aside>
+          <aside class="x-notes">15:45–15:55</aside>
         </section>
 
-        <section class="x-slide" id="s13" data-title="30天路线图" data-time="15:50–16:00">
+        <section class="x-slide" id="s13" data-title="30天路线图" data-time="15:55–16:05">
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">30天路线图</p><h2>四周，从省时间到<em>对外交付</em>。</h2></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">④</span>30天路线图</p><h2>四周，从省时间到<em>对外交付</em>。</h2></div>
             <div class="steps">
               <article class="step"><div class="step__intro"><p class="step__num">01</p><p class="step__eyebrow">第1周</p></div><div><h3>选1个高频重复工作，用AI省时50%</h3></div></article>
               <article class="step"><div class="step__intro"><p class="step__num">02</p><p class="step__eyebrow">第2周</p></div><div><h3>建立提示词与模板库</h3></div></article>
@@ -943,13 +1008,41 @@
               <article class="step"><div class="step__intro"><p class="step__num">04</p><p class="step__eyebrow">第4周</p></div><div><h3>对外交付一次</h3><p>帮同事、接一单，或发布一个作品。</p></div></article>
             </div>
           </div>
-          <aside class="x-notes">15:50–16:00
+          <aside class="x-notes">15:55–16:05
 一个人坚持30天很难，所以有陪跑。</aside>
         </section>
 
-        <section class="x-slide" id="s14" data-title="课程介绍" data-time="16:00–16:15">
+        <section class="x-slide" id="s13b" data-title="你变强了，公司得到什么" data-time="16:05–16:10">
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">下一步</p><h2>不是给你一句提示词，是<em>陪你把自己的工作改造完</em>。</h2></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">⑥</span>个人提升 → 企业价值</p><h2>你变强了，公司得到什么？学会用<em>老板的语言</em>说出来。</h2></div>
+            <ul class="x-xl" aria-label="个人提升对照企业语言">
+              <li><p class="x-xl__from">省时间 →</p><p class="x-xl__to">省成本</p><p class="x-xl__eg">每周省 <b id="xlW">4</b> 小时，一年 <b id="xlY">192</b> 小时<span id="xlSrc">（s06 计算器默认示例）</span></p></li>
+              <li><p class="x-xl__from">少出错 →</p><p class="x-xl__to">降风险</p><p class="x-xl__eg">例如发票台账自动查重、标出存疑，不让错账流到财务</p></li>
+              <li><p class="x-xl__from">更快 →</p><p class="x-xl__to">响应快</p><p class="x-xl__eg">周报、纪要、对账当天出，不过夜</p></li>
+              <li><p class="x-xl__from">能复制 →</p><p class="x-xl__to">团队效率</p><p class="x-xl__eg">把你的提示词和小工具做成模板，整个部门一起用</p></li>
+            </ul>
+            <p class="x-data">PwC《2026 全球 AI 就业晴雨表》：最能用好 AI 的公司，员工人数增长 <strong>52%</strong>（对比 36%），工资增长 <strong>24%</strong>（对比 17%），均以 2018 年为基准。<small>来源：PwC 2026-06-15 新闻稿。</small></p>
+            <aside class="callout" aria-label="行动卡">
+              <p class="callout__head">行动卡 · 一页纸提效报告</p>
+              <ol class="x-report">
+                <li>我改造了哪项工作</li>
+                <li>每月省了多少时间/少了多少错</li>
+                <li>怎么复制给团队</li>
+                <li>下一步我想负责什么</li>
+              </ol>
+            </aside>
+            <p class="x-take">拿着结果去谈加薪、升职、内部项目——这就是提效变现。</p>
+          </div>
+          <aside class="x-notes">16:05–16:10
+⑥ 变现放大：「提效变现」那条路的落地方法。
+个人提升要翻译成企业语言：省时间→省成本，少出错→降风险，更快→响应快，能复制→团队效率。
+第一格的数字取自 s06 计算器当前结果，没动过就是默认 4 小时/192 小时。
+布置行动卡：一页纸提效报告，四行写完就能去谈。</aside>
+        </section>
+
+        <section class="x-slide" id="s14" data-title="课程介绍" data-time="16:10–16:25">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow"><span class="x-step">⑥</span>下一步</p><h2>不是给你一句提示词，是<em>陪你把自己的工作改造完</em>。</h2></div>
             <div class="cards">
               <div>
                 <h3>AI提效交流群</h3>
@@ -971,12 +1064,12 @@
             </div>
             <aside class="callout" aria-label="为什么是陪跑"><p class="callout__head">为什么是陪跑</p><p class="callout__lead">课上学会不难，难的是回到工位还能用起来。<strong>陪跑营每周盯着你自己的工作推进，直到跑通为止。</strong></p><p class="fineprint" id="perk">今天现场报名享现场价，课后报名按课后价。</p></aside>
           </div>
-          <aside class="x-notes">16:00–16:15 讲清楚陪跑和普通课的区别：不是听完就散，是围绕每个人自己的工作定制，每周线下实操、作业点评，直到跑通。只报两个价：现场价和课后价，不硬推。价格在代码常量 PRICES 里改。</aside>
+          <aside class="x-notes">16:10–16:25 讲清楚陪跑和普通课的区别：不是听完就散，是围绕每个人自己的工作定制，每周线下实操、作业点评，直到跑通。只报两个价：现场价和课后价，不硬推。价格在代码常量 PRICES 里改。</aside>
         </section>
 
-        <section class="x-slide" id="s15" data-title="报名意向登记" data-time="16:15–16:20" data-aud>
+        <section class="x-slide" id="s15" data-title="报名意向登记" data-time="16:25–16:30" data-aud>
           <div class="x-inner">
-            <div class="head"><p class="head__eyebrow">报名意向登记</p><h2>想继续往下走？<em>留个联系方式</em>。</h2><p class="head__sub">登记不等于付费，我们会联系你确认。</p></div>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">⑥</span>报名意向登记</p><h2>想继续往下走？<em>留个联系方式</em>。</h2><p class="head__sub">登记不等于付费，我们会联系你确认。</p></div>
             <section class="stats"><div class="stat"><span class="stat__fig" id="suCount">0</span><span class="stat__label">已登记</span></div></section>
             <div class="x-form x-audonly" id="suForm">
               <label>称呼<input id="suName" maxlength="20" /></label>
@@ -989,11 +1082,11 @@
             <div class="links x-pres"><button class="btn" type="button" id="suShow" hidden>查看报名名单（仅讲者）</button></div>
             <div class="table-wrap x-pres" id="suList" hidden></div>
           </div>
-          <aside class="x-notes">16:15–16:20
+          <aside class="x-notes">16:25–16:30
 大屏只显示人数。名单按钮只有讲者本人能看到，投屏时别点开。</aside>
         </section>
 
-        <section class="x-slide" id="s16" data-title="问答 Q&amp;A" data-time="16:20–16:50" data-aud>
+        <section class="x-slide" id="s16" data-title="问答 Q&amp;A" data-time="16:30–16:50" data-aud>
           <div class="x-inner">
             <div class="head"><p class="head__eyebrow">问答 Q&amp;A</p><h2>手机匿名提问，<em>赞多的先答</em>。</h2></div>
             <div class="x-form x-audonly" id="qForm">
@@ -1003,7 +1096,7 @@
             <p class="x-msg x-audonly" id="qMsg"></p>
             <ul class="x-qs" id="qList"></ul>
           </div>
-          <aside class="x-notes">16:20–16:50
+          <aside class="x-notes">16:30–16:50
 按赞数从高往低答，答完点“已答”。</aside>
         </section>
 
@@ -1022,7 +1115,7 @@
         <nav class="x-bar" aria-label="翻页">
           <span class="x-prog" id="prog"></span>
           <button class="btn" type="button" id="prev" aria-label="上一页">←</button>
-          <span class="x-count" id="count">1 / 18</span>
+          <span class="x-count" id="count">1 / 20</span>
           <button class="btn" type="button" id="next" aria-label="下一页">→</button>
           <span class="x-title" id="curTitle"></span>
           <span class="links x-keys">
@@ -1063,16 +1156,19 @@
             <tbody>
               <tr><th scope="row">13:30</th><td>签到暖场</td></tr>
               <tr><th scope="row">14:00</th><td>开场与主讲介绍</td></tr>
-              <tr><th scope="row">14:15</th><td>核心观点与三条路</td></tr>
-              <tr><th scope="row">14:35</th><td>提效计算器</td></tr>
-              <tr><th scope="row">14:40</th><td>三个现场演示</td></tr>
-              <tr><th scope="row">15:10</th><td>茶歇</td></tr>
-              <tr><th scope="row">15:20</th><td>真实路径</td></tr>
-              <tr><th scope="row">15:40</th><td>能力自测</td></tr>
-              <tr><th scope="row">15:50</th><td>30天路线图</td></tr>
-              <tr><th scope="row">16:00</th><td>课程介绍</td></tr>
-              <tr><th scope="row">16:15</th><td>报名登记</td></tr>
-              <tr><th scope="row">16:20</th><td>问答</td></tr>
+              <tr><th scope="row">14:15</th><td>核心观点</td></tr>
+              <tr><th scope="row">14:25</th><td>需求在哪（市场数据）</td></tr>
+              <tr><th scope="row">14:30</th><td>三条路</td></tr>
+              <tr><th scope="row">14:40</th><td>提效计算器</td></tr>
+              <tr><th scope="row">14:45</th><td>三个现场演示</td></tr>
+              <tr><th scope="row">15:15</th><td>茶歇</td></tr>
+              <tr><th scope="row">15:25</th><td>真实路径与验证交付</td></tr>
+              <tr><th scope="row">15:45</th><td>能力自测</td></tr>
+              <tr><th scope="row">15:55</th><td>30天路线图</td></tr>
+              <tr><th scope="row">16:05</th><td>你变强了，公司得到什么</td></tr>
+              <tr><th scope="row">16:10</th><td>课程介绍</td></tr>
+              <tr><th scope="row">16:25</th><td>报名登记</td></tr>
+              <tr><th scope="row">16:30</th><td>问答</td></tr>
               <tr><th scope="row">16:50</th><td>自由交流与1对1诊断</td></tr>
               <tr><th scope="row">17:00</th><td>结束</td></tr>
             </tbody>
@@ -1277,6 +1373,15 @@
           $("oW").textContent = fmt1(w); $("oY").textContent = fmt(y); $("oM").textContent = "¥" + fmt(y * r); $("oD").textContent = fmt1(y / 8);
         }
         $("calc").addEventListener("input", calc); calc();
+        /* s13b 第一格：读 s06 计算器当前结果，读不到保留默认 4 / 192 */
+        function xlSync() {
+          var w = $("oW") && $("oW").textContent.trim(), y = $("oY") && $("oY").textContent.trim();
+          if (!w || !y || !$("xlW")) return;
+          var def = +$("cH").value === 10 && +$("cP").value === 40;
+          $("xlW").textContent = w; $("xlY").textContent = y;
+          $("xlSrc").textContent = def ? "（s06 计算器默认示例）" : "（s06 计算器当前结果）";
+        }
+        $("calc").addEventListener("input", xlSync); xlSync();
 
         /* s07 会议纪要切换 */
         $("d1Btn").onclick = function () {
@@ -1754,7 +1859,7 @@
             cur = id; refresh();
             if (live && D && D.isOwner) {
               clearTimeout(st);
-              st = setTimeout(function () { api.run("set_slide", { slide: +id.slice(1) }).catch(function () {}); }, 1500);
+              st = setTimeout(function () { api.run("set_slide", { slide: parseInt(id.slice(1), 10) }).catch(function () {}); }, 1500);
             }
           });
         }
