@@ -520,8 +520,83 @@
       .x-deckmode #s13b .callout { padding: var(--space-4) var(--space-5); }
       .x-deckmode #s11 .callout { padding: var(--space-3) var(--space-4); }
       .x-deckmode #s11 .x-big { font-size: min(var(--fs-display), 5vh); }
-      .x-deckmode #s11 .x-works figure { aspect-ratio: auto; height: min(150px, 13vh); }
+
+      /* s11b 三个作品：三张等宽卡，媒体区统一 16:9 */
+      #s11b { --n: "11b"; }
+      .x-wk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: stretch; }
+      @media (max-width: 899px) { .x-wk { grid-template-columns: minmax(0, 1fr); } }
+      .x-aud .x-wk { grid-template-columns: minmax(0, 1fr); }
+      .x-wk__card { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4) var(--space-5) var(--space-5); border: 1px solid var(--color-line); border-radius: var(--r-lg); background: var(--color-surface-2); color: var(--color-body); text-decoration: none; }
+      .x-wk__card--link { cursor: pointer; transition: box-shadow var(--motion-fast) var(--ease-out); }
+      .x-wk__card--link:hover { box-shadow: inset 0 0 0 100px rgba(255, 255, 255, .04); }
+      .x-wk__card h3 { margin: 0; font: var(--weight-bold) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-on-surface); }
+      .x-wk__media { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-md); overflow: hidden; background: var(--color-surface); }
+      .x-wk__media video { display: block; width: 100%; height: 100%; object-fit: contain; background: var(--color-surface); }
+      .x-wk__poster { position: absolute; inset: 0; padding: 0; border: 0; margin: 0; background: var(--color-surface); cursor: pointer; display: grid; place-items: center; }
+      .x-wk__poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .x-wk__poster span { position: relative; display: grid; place-items: center; width: var(--space-8); height: var(--space-8); border-radius: var(--r-pill); background: var(--color-glass); -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur); color: var(--color-on-surface); font: var(--weight-bold) var(--fs-title)/1 var(--sans); }
+      .x-wk__poster[hidden] { display: none; }
+      .x-wk__fs { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 1; }
+      .x-inner .x-wk__fs { background: var(--color-glass); -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur); padding-inline: var(--space-4); }
+      .x-wk__media--qr { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-3); overflow: visible; }
+      .x-wk__media--qr .x-qrcard { width: 120px; flex: none; padding: var(--space-2); border-radius: var(--r-md); }
+      .x-wk__media small, .x-wk__media--todo small { font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); }
+      .x-wk__media--todo { display: grid; place-content: center; justify-items: center; gap: var(--space-1); text-align: center; background: transparent; border: 1px dashed var(--color-line); }
+      .x-wk__media--todo p { margin: 0; font: var(--weight-medium) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-body); }
+      .x-wk__line { margin: 0; font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); color: var(--color-body); }
+      .x-wk__fine { margin: 0; margin-top: auto; font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); }
+      .x-deckmode #s11b .x-inner { gap: var(--space-5); }
+      .x-deckmode #s11b .x-inner > .head h2 { font-size: min(var(--fs-hero), 6vh); }
+      @media (prefers-reduced-motion: reduce) { .x-wk__card--link { transition: none; } }
       .x-deckmode #s11 .timeline li { padding-block: var(--space-2); }
+
+      /* ===== 项目管理方法论：s13c 五件套、s13d 一页纸章程 ===== */
+      #s13c { --n: "13c"; } #s13d { --n: "13d"; }
+      .x-xl.x-xl--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      @media (max-width: 1099px) { .x-xl.x-xl--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 599px) { .x-xl.x-xl--5 { grid-template-columns: minmax(0, 1fr); } }
+      .x-xl--5 .x-xl__from { font: 200 clamp(32px, 3vw, 48px)/1 var(--sans); color: var(--color-num); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+      .x-xl--5 .x-xl__eg { font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); }
+      .x-demo { align-self: flex-end; width: min(100%, 520px); display: grid; gap: var(--space-1); padding: var(--space-4) var(--space-5); border: 1px dashed var(--color-line); border-radius: var(--r-lg); background: transparent; }
+      .x-demo p { margin: 0; font: var(--weight-medium) var(--fs-body)/var(--lh-body) var(--sans); color: var(--color-body); }
+      .x-demo small { font: var(--weight-regular) var(--fs-label)/var(--lh-label) var(--sans); color: var(--color-muted); }
+      .x-deckmode #s13c .x-inner { max-width: min(1400px, 100%); gap: var(--space-5); }
+      .x-deckmode :is(#s13c, #s13d) .x-inner > .head h2 { font-size: min(var(--fs-hero), 6.4vh); }
+      .x-deckmode #s13d .x-inner { gap: var(--space-4); }
+      .x-chart table { width: 100%; }
+      .x-chart th[scope="row"] { width: 38%; font: var(--weight-bold) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-on-surface); }
+      .x-chart th[scope="row"] small { font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); color: var(--color-muted); }
+      .x-chart td { vertical-align: bottom; }
+      .x-fill { display: block; min-height: 1.6em; border-bottom: 1px solid var(--color-line); font: var(--weight-regular) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-on-surface); overflow-wrap: anywhere; }
+      .x-chart input { display: none; width: 100%; min-height: var(--space-7); padding: var(--space-2) var(--space-3); border-radius: var(--r-md); border: 1px solid var(--color-line); background: var(--color-surface-2); color: var(--color-on-surface); font: var(--weight-regular) var(--fs-body)/var(--lh-body) var(--sans); }
+      .x-chart input::placeholder { color: var(--color-muted); }
+      .x-aud .x-chart input { display: block; }
+      .x-aud .x-chart .x-fill { display: none; }
+      .x-chcheck { font: var(--weight-regular) var(--fs-title)/var(--lh-title) var(--sans); color: var(--color-body); }
+      .x-chlive { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+      .x-chlive .x-msg { flex: 1 1 240px; margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-on-surface); }
+      .x-printhead { display: none; }
+
+      @media print {
+        @page { size: A4; margin: 16mm; }
+        html, body, body.x-deckmode, body.x-aud { background: #fff !important; color: #000 !important; overflow: visible !important; }
+        .x-audhead, .x-bar, .x-qrcorner, .x-qrov, .x-sp, .x-ov, .x-tt, .x-notes, .x-slide:not(#s13d), #s13d .x-chlive, #s13d .x-chart input { display: none !important; }
+        .page { padding: 0 !important; }
+        .x-deck { position: static !important; background: #fff !important; }
+        #s13d { display: block !important; position: static !important; inset: auto; padding: 0 !important; border: 0 !important; overflow: visible !important; animation: none !important; break-before: page; break-after: page; break-inside: avoid; }
+        #s13d .x-inner { min-height: 0; max-width: none; gap: 6mm; }
+        #s13d .x-inner::before { content: none; }
+        #s13d .x-inner > * { animation: none !important; }
+        #s13d, #s13d * { color: #000 !important; -webkit-text-fill-color: #000 !important; background: transparent !important; border-color: #000 !important; box-shadow: none !important; }
+        #s13d .x-printhead { display: block; font: var(--weight-medium) 11pt/1.4 var(--sans); padding-bottom: 3mm; border-bottom: 1px solid #000; }
+        #s13d .x-inner > .head h2 { font-size: 24pt; }
+        #s13d .x-chart th[scope="row"] { font-size: 14pt; width: 32%; }
+        #s13d .x-chart th[scope="row"] small { font-size: 10pt; }
+        #s13d .x-chart tbody tr > * { height: 26mm; vertical-align: bottom; }
+        #s13d .x-fill { display: block !important; font-size: 13pt; }
+        #s13d .x-chcheck { font-size: 12pt; }
+        #s13d .x-mainline { font-size: 15pt; }
+      }
     </style>
   </head>
   <body class="x-deckmode">
@@ -955,7 +1030,7 @@
 按 C 开始倒计时。</aside>
         </section>
 
-        <section class="x-slide" id="s11" data-title="我的真实路径" data-time="15:25–15:45">
+        <section class="x-slide" id="s11" data-title="我的真实路径" data-time="15:25–15:35">
           <div class="x-inner">
             <div class="head"><p class="head__eyebrow"><span class="x-step">⑤</span>我的真实路径</p><h2>从企业IT管理，到<em>一个人 + AI</em>。</h2></div>
             <ol class="timeline">
@@ -969,15 +1044,49 @@
               <p class="callout__head"><span class="x-step">⑤</span>验证交付</p>
               <p class="callout__lead"><strong>先卖一次，再放大。没被付过钱的技能只是爱好。</strong>最小交付 = 固定范围、固定价格、固定交付时间——比如把今天的发票台账，给一位同事或朋友做一次。</p>
             </aside>
-            <div class="x-works">
-              <figure><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="30" height="22" rx="3"/><path d="M14 34h12M20 30v4"/></svg><figcaption>软件</figcaption></figure>
-              <figure><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="12" width="32" height="18" rx="9"/><path d="M12 18v6M9 21h6"/><circle cx="27" cy="19" r="1.5"/><circle cx="30" cy="23" r="1.5"/></svg><figcaption>游戏</figcaption></figure>
-              <figure><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="12" width="22" height="18" rx="5"/><path d="M20 12V6"/><circle cx="20" cy="5" r="1.5"/><circle cx="16" cy="21" r="1.5"/><circle cx="24" cy="21" r="1.5"/></svg><figcaption>Agent</figcaption></figure>
-              <figure><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="9" cy="20" r="4"/><circle cx="31" cy="10" r="4"/><circle cx="31" cy="30" r="4"/><path d="M13 19l14-7M13 21l14 7"/></svg><figcaption>自动化</figcaption></figure>
+          </div>
+          <aside class="x-notes">15:25–15:35
+讲路径，翻下一屏看三个作品。</aside>
+        </section>
+
+        <section class="x-slide" id="s11b" data-title="三个作品" data-time="15:35–15:45" data-aud>
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow"><span class="x-step">⑤</span>我的作品</p><h2>一个人 + AI，做出来的<em>三个作品</em>。</h2></div>
+            <div class="x-wk">
+              <a class="x-wk__card x-wk__card--link" href="https://www.xiaohongshu.com/discovery/item/6afd2f460000000025009507?source=webshare&amp;xhsshare=pc_web&amp;xsec_token=ABexFcgfOTBExGnDd_Fvq-2NoBNi6Q3ywuf90E2ag38o4=&amp;xsec_source=pc_share" target="_blank" rel="noopener">
+                <h3>游戏开发 · 把经验写成 8 个 Skill</h3>
+                <div class="x-wk__media x-wk__media--qr">
+                  <span class="x-qrcard"><img src="qr_xhs_game.svg" alt="小红书视频二维码：开发3D游戏，8个Skill（1分48秒）" width="200" height="200" loading="lazy" /></span>
+                  <small>扫码看视频 · 小红书</small>
+                </div>
+                <p class="x-wk__line">画质、水体、水下、魔法破坏、RPG 副本、MMORPG，六个方向的「给 AI 照着做」手册。</p>
+                <p class="x-wk__fine">五步上手：定类型 → 搭骨架 → 上画质 → 加玩法 → 跑检查</p>
+              </a>
+              <div class="x-wk__card">
+                <h3>工具开发 · AI操盘教练（量化）</h3>
+                <div class="x-wk__media">
+                  <video id="wkVideo" src="quant.mp4" controls preload="metadata" playsinline aria-label="AI操盘教练宣传视频，81秒"></video>
+                  <button class="x-wk__poster" type="button" id="wkPoster" aria-label="播放视频"><img src="f20.jpg" alt="AI操盘教练模拟盘交易界面" width="1280" height="720" loading="lazy" /><span aria-hidden="true">▶</span></button>
+                  <button class="btn x-wk__fs" type="button" id="wkFs">全屏播放</button>
+                </div>
+                <p class="x-wk__line">模拟盘按真规则交易（一手100股、T+1、涨跌停、手续费），策略回测说真话，新闻按时间对齐不偷看未来。</p>
+                <p class="x-wk__fine">模拟交易 · 教学用途，非投资建议</p>
+              </div>
+              <div class="x-wk__card">
+                <h3>智能体开发 · 软件工厂</h3>
+                <div class="x-wk__media x-wk__media--todo">
+                  <p>视频制作中</p>
+                  <small>客户需求 → 智能体自动研发</small>
+                </div>
+              </div>
             </div>
           </div>
-          <aside class="x-notes">15:25–15:45
-作品卡位：待王磊替换作品截图/视频（软件 / 游戏 / Agent / 自动化）。</aside>
+          <aside class="x-notes">15:35–15:45
+三个作品，对应三条路。
+游戏：我把做 3D 游戏的经验写成了 8 个 Skill，AI 照着做就能出画面、搭玩法。经验变成可复用的 Skill，本身就是能卖的东西。
+量化：AI操盘教练，模拟盘教学软件。（播放视频约 80 秒）强调：模拟交易，教学用途，不是投资建议。
+软件工厂：客户提需求，智能体自动研发。（视频待补）
+共同点：一个人 + AI，从想法到能演示的成品。</aside>
         </section>
 
         <section class="x-slide" id="s12" data-title="五种能力自测" data-time="15:45–15:55" data-aud>
@@ -1040,7 +1149,65 @@
 布置行动卡：一页纸提效报告，四行写完就能去谈。</aside>
         </section>
 
-        <section class="x-slide" id="s14" data-title="课程介绍" data-time="16:10–16:25">
+        <section class="x-slide" id="s13c" data-title="AI变现死在哪" data-time="16:10–16:15">
+          <div class="x-inner">
+            <div class="head"><p class="head__eyebrow"><span class="x-step">⑥</span> 项目管理方法论</p><h2>AI 变现死在哪：不是模型不行，是<em>项目没人管</em>。</h2><p class="head__sub">买工具、招人、做三个月，最后说「AI 没用」？开工前先过这五件套。</p></div>
+            <ol class="x-xl x-xl--5" aria-label="开工前五件套">
+              <li><p class="x-xl__from">1</p><p class="x-xl__to">一页纸章程</p><p class="x-xl__eg">目标 / 不做什么 / 做到哪算成功</p></li>
+              <li><p class="x-xl__from">2</p><p class="x-xl__to">拆解 + 人机分工</p><p class="x-xl__eg">哪步 AI 干、哪步人审；报价、承诺、付款 AI 不单独做</p></li>
+              <li><p class="x-xl__from">3</p><p class="x-xl__to">阶段门 + 止损线</p><p class="x-xl__eg">诊断 → 单流程试点 → 达标才扩 → 不达标就停</p></li>
+              <li><p class="x-xl__from">4</p><p class="x-xl__to">两层指标</p><p class="x-xl__eg">交付方管产出、成本、响应；双方共管到店、成交。先测基线</p></li>
+              <li><p class="x-xl__from">5</p><p class="x-xl__to">内部负责人</p><p class="x-xl__eg">有权改流程、定标准、催跟进；没有就别开工</p></li>
+            </ol>
+            <div class="x-demo" role="note" aria-label="演示占位"><p>演示位：5 人 AI 公司指挥中心真实场景</p><small>截图/30秒视频待讲者提供</small></div>
+          </div>
+          <aside class="x-notes">16:10–16:15
+听完课回去买工具、招人、做三个月，最后说「AI 没用」——这种事我见得太多了。泼点冷水，这可能是今天最值钱的部分。
+问三个问题：目标是什么？谁负责？做到什么算成功？十个人里九个答不上来。AI 项目赚不到钱，通常不是模型不行，是项目没人管。
+五件套，每个项目开工前都过一遍：
+一，章程。以 AI 获客为例，目标不能写「多来客户」，要写「每月新增多少个合格咨询」，而且先定义什么叫合格——留电话、到店还是成交。不定义，验收必吵架。范围外也要写：这次只做一个城市、一个渠道。
+二，拆解。获客拆成选题、内容、投放、初筛、分发、跟进、复盘七步，标清哪步 AI 干、哪步人审。我自己只跟一个「CEO」智能体说话，它指挥产品、工程、验证、客户四个角色；验证角色的规矩是「无证据，不交付」，真退回过工程的活。（这里切演示）
+三，阶段门。最怕一上来全量投入。止损线就是花到多少钱、跑到第几周没结果就停下来复盘，不是继续加钱。
+四，指标。产出量、单位成本、响应时间归交付方；到店率、成交率双方共管。谁单独承诺成交率都要警惕；开工前不知道每月漏多少单，做完说「提升 30%」就是编的。
+五，负责人。老板要增长、业务负责人怕麻烦、一线怕被替代。内部谁负责、有没有权力改流程？答不上来，我宁可不接。</aside>
+        </section>
+
+        <section class="x-slide" id="s13d" data-title="一页纸章程五格" data-time="16:15–16:20" data-aud>
+          <div class="x-inner">
+            <p class="x-printhead">一页纸项目章程 · AI技能变现公开课</p>
+            <div class="head"><p class="head__eyebrow"><span class="x-step">⑥</span> 现场练习 · 2 分钟</p><h2>把你最想做的 AI 项目，<em>填进五格</em>。</h2></div>
+            <div class="table-wrap x-chart">
+              <table>
+                <thead><tr><th scope="col">格子</th><th scope="col">你的答案</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">目标 <small>带数字</small></th><td><span class="x-fill" data-for="ch1"></span><input id="ch1" maxlength="120" aria-label="目标（带数字）" placeholder="例如：每月新增多少个合格咨询" /></td></tr>
+                  <tr><th scope="row">范围外 <small>这次不做什么</small></th><td><span class="x-fill" data-for="ch2"></span><input id="ch2" maxlength="120" aria-label="范围外（这次不做什么）" placeholder="例如：只做一个城市、一个渠道" /></td></tr>
+                  <tr><th scope="row">内部负责人</th><td><span class="x-fill" data-for="ch3"></span><input id="ch3" maxlength="120" aria-label="内部负责人" placeholder="谁有权改流程、定标准" /></td></tr>
+                  <tr><th scope="row">验收指标 <small>基线 → 目标</small></th><td><span class="x-fill" data-for="ch4"></span><input id="ch4" maxlength="120" aria-label="验收指标（基线 → 目标）" placeholder="现在多少 → 做到多少" /></td></tr>
+                  <tr><th scope="row">止损线 <small>花到多少 / 第几周</small></th><td><span class="x-fill" data-for="ch5"></span><input id="ch5" maxlength="120" aria-label="止损线（花到多少 / 第几周）" placeholder="花到多少、第几周没结果就停" /></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="x-chlive x-audonly">
+              <p class="x-msg" id="chCount" aria-live="polite">已填 0/5 格 · 先做诊断，别先买工具。</p>
+              <button class="btn" type="button" id="chCopy">复制我的五格</button>
+            </div>
+            <p class="x-msg x-audonly" id="chMsg" aria-live="polite"></p>
+            <p class="x-chcheck">填满 ≥4 格 → 可以设计试点；≤2 格 → 先做诊断，别先买工具。</p>
+            <p class="x-mainline">填不出的格子，就是你回去最先要补的课。课后单独聊，先把五格填完。</p>
+          </div>
+          <aside class="x-notes">16:15–16:20
+停两分钟，大家拿手机，扫码页里这一屏可以直接填，或者写在备忘录里。
+（停顿约 2 分钟）
+有没有人愿意分享一下？我们现场帮你把空的格子补齐。
+（找一位自愿者，逐格追问：目标有没有数字？这次不做什么？谁负责？现在基线是多少？花到多少钱停？）
+填不出的格子，就是你回去最先要补的课。五格里有三格填不出来，说明你缺的不是工具，是一次像样的诊断。
+课后可以单独聊，先把这五格填完，再谈别的。
+如果有人问价格：看范围，诊断完给固定价，买的是交付物，不按成交抽成。
+接下来说说课后怎么继续陪你走。（翻到 s14）</aside>
+        </section>
+
+        <section class="x-slide" id="s14" data-title="课程介绍" data-time="16:20–16:30">
           <div class="x-inner">
             <div class="head"><p class="head__eyebrow"><span class="x-step">⑥</span>下一步</p><h2>不是给你一句提示词，是<em>陪你把自己的工作改造完</em>。</h2></div>
             <div class="cards">
@@ -1064,10 +1231,10 @@
             </div>
             <aside class="callout" aria-label="为什么是陪跑"><p class="callout__head">为什么是陪跑</p><p class="callout__lead">课上学会不难，难的是回到工位还能用起来。<strong>陪跑营每周盯着你自己的工作推进，直到跑通为止。</strong></p><p class="fineprint" id="perk">今天现场报名享现场价，课后报名按课后价。</p></aside>
           </div>
-          <aside class="x-notes">16:10–16:25 讲清楚陪跑和普通课的区别：不是听完就散，是围绕每个人自己的工作定制，每周线下实操、作业点评，直到跑通。只报两个价：现场价和课后价，不硬推。价格在代码常量 PRICES 里改。</aside>
+          <aside class="x-notes">16:20–16:30 讲清楚陪跑和普通课的区别：不是听完就散，是围绕每个人自己的工作定制，每周线下实操、作业点评，直到跑通。只报两个价：现场价和课后价，不硬推。价格在代码常量 PRICES 里改。</aside>
         </section>
 
-        <section class="x-slide" id="s15" data-title="报名意向登记" data-time="16:25–16:30" data-aud>
+        <section class="x-slide" id="s15" data-title="报名意向登记" data-time="16:30–16:35" data-aud>
           <div class="x-inner">
             <div class="head"><p class="head__eyebrow"><span class="x-step">⑥</span>报名意向登记</p><h2>想继续往下走？<em>留个联系方式</em>。</h2><p class="head__sub">登记不等于付费，我们会联系你确认。</p></div>
             <section class="stats"><div class="stat"><span class="stat__fig" id="suCount">0</span><span class="stat__label">已登记</span></div></section>
@@ -1082,11 +1249,11 @@
             <div class="links x-pres"><button class="btn" type="button" id="suShow" hidden>查看报名名单（仅讲者）</button></div>
             <div class="table-wrap x-pres" id="suList" hidden></div>
           </div>
-          <aside class="x-notes">16:25–16:30
+          <aside class="x-notes">16:30–16:35
 大屏只显示人数。名单按钮只有讲者本人能看到，投屏时别点开。</aside>
         </section>
 
-        <section class="x-slide" id="s16" data-title="问答 Q&amp;A" data-time="16:30–16:50" data-aud>
+        <section class="x-slide" id="s16" data-title="问答 Q&amp;A" data-time="16:35–16:50" data-aud>
           <div class="x-inner">
             <div class="head"><p class="head__eyebrow">问答 Q&amp;A</p><h2>手机匿名提问，<em>赞多的先答</em>。</h2></div>
             <div class="x-form x-audonly" id="qForm">
@@ -1096,7 +1263,7 @@
             <p class="x-msg x-audonly" id="qMsg"></p>
             <ul class="x-qs" id="qList"></ul>
           </div>
-          <aside class="x-notes">16:30–16:50
+          <aside class="x-notes">16:35–16:50
 按赞数从高往低答，答完点“已答”。</aside>
         </section>
 
@@ -1115,7 +1282,7 @@
         <nav class="x-bar" aria-label="翻页">
           <span class="x-prog" id="prog"></span>
           <button class="btn" type="button" id="prev" aria-label="上一页">←</button>
-          <span class="x-count" id="count">1 / 20</span>
+          <span class="x-count" id="count">1 / 23</span>
           <button class="btn" type="button" id="next" aria-label="下一页">→</button>
           <span class="x-title" id="curTitle"></span>
           <span class="links x-keys">
@@ -1163,12 +1330,15 @@
               <tr><th scope="row">14:45</th><td>三个现场演示</td></tr>
               <tr><th scope="row">15:15</th><td>茶歇</td></tr>
               <tr><th scope="row">15:25</th><td>真实路径与验证交付</td></tr>
+              <tr><th scope="row">15:35</th><td>三个作品</td></tr>
               <tr><th scope="row">15:45</th><td>能力自测</td></tr>
               <tr><th scope="row">15:55</th><td>30天路线图</td></tr>
               <tr><th scope="row">16:05</th><td>你变强了，公司得到什么</td></tr>
-              <tr><th scope="row">16:10</th><td>课程介绍</td></tr>
-              <tr><th scope="row">16:25</th><td>报名登记</td></tr>
-              <tr><th scope="row">16:30</th><td>问答</td></tr>
+              <tr><th scope="row">16:10</th><td>AI变现死在哪（项目管理方法论）</td></tr>
+              <tr><th scope="row">16:15</th><td>现场练习：一页纸章程五格</td></tr>
+              <tr><th scope="row">16:20</th><td>课程介绍</td></tr>
+              <tr><th scope="row">16:30</th><td>报名登记</td></tr>
+              <tr><th scope="row">16:35</th><td>问答</td></tr>
               <tr><th scope="row">16:50</th><td>自由交流与1对1诊断</td></tr>
               <tr><th scope="row">17:00</th><td>结束</td></tr>
             </tbody>
@@ -1269,6 +1439,7 @@
         document.addEventListener("keydown", function (e) {
           if (e.metaKey || e.ctrlKey || e.altKey) return;
           if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { if (e.key === "Escape") e.target.blur(); return; }
+          if (e.target.tagName === "VIDEO" || (document.fullscreenElement && document.fullscreenElement.tagName === "VIDEO")) { if (e.key === "Escape" && !document.fullscreenElement) e.target.blur(); return; }
           var k = e.key;
           if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); go(cur + 1); }
           else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); go(cur - 1); }
@@ -1280,7 +1451,7 @@
         var sx = null;
         $("deck").addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; }, { passive: true });
         $("deck").addEventListener("touchend", function (e) {
-          if (sx == null || /INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return;
+          if (sx == null || /INPUT|TEXTAREA|SELECT|BUTTON|VIDEO/.test(e.target.tagName)) return;
           var dx = e.changedTouches[0].clientX - sx; sx = null;
           if (Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1));
         });
@@ -1288,6 +1459,29 @@
         XDeck.go = go;
         go(0, true);
         fromHash();
+      })();
+    </script>
+    <script>
+      /* s11b 作品视频：全屏播放按钮；点视频外恢复翻页键 */
+      (function () {
+        var v = document.getElementById("wkVideo"), b = document.getElementById("wkFs");
+        if (!v || !b) return;
+        var p = document.getElementById("wkPoster");
+        var hideP = function () { if (p) p.hidden = true; };
+        if (p) p.addEventListener("click", function () { hideP(); var r = v.play(); if (r && r.catch) r.catch(function () {}); v.focus(); });
+        v.addEventListener("play", hideP);
+        b.addEventListener("click", function () {
+          hideP();
+          if (v.requestFullscreen) v.requestFullscreen().then(function () { v.focus(); }, function () {});
+          else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+          b.blur();
+        });
+        document.addEventListener("pointerdown", function (e) {
+          if (document.activeElement === v && e.target !== v) v.blur();
+        });
+        document.getElementById("s11b").addEventListener("click", function (e) {
+          if (e.target.closest && e.target.closest(".x-wk__card--link")) e.target.closest(".x-wk__card--link").blur();
+        });
       })();
     </script>
     <script>
@@ -1865,6 +2059,53 @@
         }
         refresh();
         if (live) setInterval(function () { if (AUD || LIVE[cur]) refresh(); }, AUD ? 5000 : 3000);
+      })();
+    </script>
+    <script>
+      /* s13d 一页纸章程：只在本机内存里，不上传、不存库 */
+      (function () {
+        var NAMES = ["目标（带数字）", "范围外（这次不做什么）", "内部负责人", "验收指标（基线 → 目标）", "止损线（花到多少 / 第几周）"];
+        var ins = NAMES.map(function (_, i) { return document.getElementById("ch" + (i + 1)); });
+        var count = document.getElementById("chCount"), msg = document.getElementById("chMsg"), btn = document.getElementById("chCopy");
+        if (!count || !btn) return;
+        function verdict(n) {
+          if (n >= 4) return "可以设计试点。";
+          if (n <= 2) return "先做诊断，别先买工具。";
+          return "再补 1 格，就能设计试点。";
+        }
+        function update() {
+          var n = 0;
+          ins.forEach(function (el) {
+            var v = el.value.trim();
+            if (v) n++;
+            var f = document.querySelector('.x-fill[data-for="' + el.id + '"]');
+            if (f) f.textContent = v;
+          });
+          count.textContent = "已填 " + n + "/5 格 · " + verdict(n);
+        }
+        ins.forEach(function (el) { el.addEventListener("input", update); });
+        function text() {
+          var lines = ["一页纸项目章程 · AI技能变现公开课"];
+          ins.forEach(function (el, i) { lines.push(NAMES[i] + "：" + (el.value.trim() || "（未填）")); });
+          return lines.join("\n");
+        }
+        function fallback(t) {
+          var ta = document.createElement("textarea");
+          ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+          document.body.removeChild(ta);
+          return ok;
+        }
+        function done(ok) { msg.textContent = ok ? "已复制，可以直接发群或存进备忘录。" : "复制没成功，请截图这一屏保存。"; }
+        btn.addEventListener("click", function () {
+          var t = text();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(fallback(t)); });
+          } else done(fallback(t));
+        });
+        update();
       })();
     </script>
   </body>
